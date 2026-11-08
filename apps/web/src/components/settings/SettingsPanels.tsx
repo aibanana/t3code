@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_UNIFIED_SETTINGS,
   type DiffLayout,
+  type EditMessageFilesMode,
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   type ResponseStreamingMode,
@@ -142,6 +143,12 @@ const QUIT_CONFIRMATION_MODE_LABELS: Record<QuitConfirmationMode, string> = {
   direct: "Direct",
   hold: "Hold",
   "double-click": "Double press",
+};
+
+const EDIT_MESSAGE_FILES_LABELS: Record<EditMessageFilesMode, string> = {
+  ask: "Ask every time",
+  keep: "Keep changes",
+  revert: "Revert files",
 };
 
 const DEFAULT_DRIVER_KIND = ProviderDriverKind.make("codex");
@@ -564,6 +571,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.confirmThreadDelete !== DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete
       ? ["Delete confirmation"]
       : []),
+    ...(settings.editMessageFiles !== DEFAULT_UNIFIED_SETTINGS.editMessageFiles
+      ? ["Edit from here"]
+      : []),
     ...(settings.confirmQuit !== DEFAULT_UNIFIED_SETTINGS.confirmQuit ? ["Quit shortcut"] : []),
     ...(isTextGenerationModelDirty ? ["Text generation model"] : []),
     ...(settings.threadTitleInstructions !== DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions
@@ -672,6 +682,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       confirmThreadArchive: DEFAULT_UNIFIED_SETTINGS.confirmThreadArchive,
       confirmThreadDelete: DEFAULT_UNIFIED_SETTINGS.confirmThreadDelete,
       confirmThreadUnpin: DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin,
+      editMessageFiles: DEFAULT_UNIFIED_SETTINGS.editMessageFiles,
       confirmQuit: DEFAULT_UNIFIED_SETTINGS.confirmQuit,
       textGenerationModelSelection: DEFAULT_UNIFIED_SETTINGS.textGenerationModelSelection,
       threadTitleInstructions: DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions,
@@ -984,6 +995,41 @@ export function GeneralSettingsPanel() {
               }
               aria-label="Confirm thread deletion"
             />
+          }
+        />
+        <SettingsRow
+          {...searchableSetting("edit-message-files")}
+          description="What happens to your files when you edit an earlier message."
+          resetAction={
+            settings.editMessageFiles !== DEFAULT_UNIFIED_SETTINGS.editMessageFiles ? (
+              <SettingResetButton
+                label="edit from here"
+                onClick={() =>
+                  updateSettings({ editMessageFiles: DEFAULT_UNIFIED_SETTINGS.editMessageFiles })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Select
+              value={settings.editMessageFiles}
+              onValueChange={(value) => {
+                if (value === "ask" || value === "keep" || value === "revert") {
+                  updateSettings({ editMessageFiles: value });
+                }
+              }}
+            >
+              <SelectTrigger size="sm" className="w-full sm:w-40" aria-label="Edit from here">
+                <SelectValue>{EDIT_MESSAGE_FILES_LABELS[settings.editMessageFiles]}</SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end" alignItemWithTrigger={false}>
+                {Object.entries(EDIT_MESSAGE_FILES_LABELS).map(([value, label]) => (
+                  <SelectItem hideIndicator key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
           }
         />
         {isElectron ? (

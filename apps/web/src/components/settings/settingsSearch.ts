@@ -788,6 +788,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: ["ask before thread chat history"],
   },
   {
+    id: "edit-message-files",
+    title: "Edit from here",
+    to: "/settings/general",
+    searchTerms: ["rewind revert restore files keep changes earlier message dialog ask"],
+  },
+  {
     id: "quit-confirmation",
     title: "Quit shortcut",
     to: "/settings/general",
