@@ -515,6 +515,8 @@ type MessagesTimelineRowContent =
       groupedEntries: WorkLogEntry[];
       isExpandedToolGroup: boolean;
       displayLabel?: string;
+      /** A thought shown open on its own row, for threads with thinking shown. */
+      inlineThinking?: true;
     }
   | {
       kind: "work-live";
@@ -1518,8 +1520,13 @@ export function deriveMessagesTimelineRows(input: {
   worktreeSetup?: WorktreeSetupSnapshot | null;
   toolCallVisibility?: ToolCallVisibility;
   revealedMessageId?: MessageId | null;
+  showThinking?: boolean;
 }): MessagesTimelineRow[] {
   const timelineEntries = timelineRowEntries(input);
+  const showsThoughtInline = (entry: WorkLogEntry) =>
+    input.showThinking === true &&
+    entry.itemType === "reasoning" &&
+    (entry.detail?.trim() ?? "") !== "";
   const isPendingApproval = (entry: WorkLogEntry) => {
     const item = entry.projectedItem?.item;
     return (
@@ -1632,6 +1639,7 @@ export function deriveMessagesTimelineRows(input: {
         isPendingApproval(entry.entry) ||
         !runIdIsActiveResponse(entry.entry.runId) ||
         entry.entry.sourceActivityKind === "context-compaction" ||
+        showsThoughtInline(entry.entry) ||
         collapsedEntryIds.has(entry.id) ||
         collapsedSupersededEntryIds.has(entry.id) ||
         foldsByAnchorEntryId.has(entry.id) ||
@@ -1916,6 +1924,18 @@ export function deriveMessagesTimelineRows(input: {
       continue;
     }
 
+    if (timelineEntry.kind === "work" && showsThoughtInline(timelineEntry.entry)) {
+      nextRows.push({
+        kind: "work",
+        id: timelineEntry.id,
+        createdAt: timelineEntry.createdAt,
+        groupedEntries: [timelineEntry.entry],
+        isExpandedToolGroup: true,
+        inlineThinking: true,
+      });
+      continue;
+    }
+
     if (timelineEntry.kind === "work") {
       if (
         isPendingApproval(timelineEntry.entry) ||
@@ -1946,6 +1966,7 @@ export function deriveMessagesTimelineRows(input: {
           !nextEntry ||
           nextEntry.kind !== "work" ||
           nextEntry.entry.sourceActivityKind === "context-compaction" ||
+          showsThoughtInline(nextEntry.entry) ||
           (nextEntry.entry.itemType === "error" &&
             nextEntry.entry.toolLifecycleStatus === "failed") ||
           nextEntry.entry.tone === "error" ||
@@ -2595,6 +2616,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       return (
         a.isExpandedToolGroup === bw.isExpandedToolGroup &&
         a.displayLabel === bw.displayLabel &&
+        a.inlineThinking === bw.inlineThinking &&
         Equal.equals(a.groupedEntries, bw.groupedEntries)
       );
     }

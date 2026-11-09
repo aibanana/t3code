@@ -1756,7 +1756,7 @@ describe("deriveMessagesTimelineRows", () => {
       createdAt: at,
       entry: { id, createdAt: at, runId: "turn-1" as never, label: id, ...fields },
     });
-    const rows = deriveMessagesTimelineRows({
+    const input = {
       timelineEntries: [
         work("old-thought", "2026-01-01T00:00:01Z", {
           itemType: "reasoning",
@@ -1787,12 +1787,22 @@ describe("deriveMessagesTimelineRows", () => {
       activeTurnStartedAt: "2026-01-01T00:00:00Z",
       turnDiffSummaries: [],
       supportsConversationRollback: false,
-    });
+    } satisfies Parameters<typeof deriveMessagesTimelineRows>[0];
+    const rows = deriveMessagesTimelineRows(input);
 
     expect(rows.find((row) => row.kind === "work-live")).toMatchObject({
       entry: { id: "running-command" },
       thought: { id: "new-thought" },
     });
+
+    // With thinking shown, each thought gets its own open row and the live row keeps only tools.
+    const shown = deriveMessagesTimelineRows({ ...input, showThinking: true });
+    expect(
+      shown.filter((row) => row.kind === "work" && row.inlineThinking).map((row) => row.id),
+    ).toEqual(["old-thought-entry", "new-thought-entry"]);
+    const live = shown.find((row) => row.kind === "work-live");
+    expect(live).toMatchObject({ entry: { id: "running-command" } });
+    expect(live).not.toHaveProperty("thought");
   });
 
   it("keeps an actually running tool in the shared activity row", () => {

@@ -32,7 +32,9 @@ import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import { resolveThreadDetailsVisibility, THREAD_DETAILS_ITEMS } from "./threadDetailsItems";
 import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
-import { SlidersHorizontalIcon } from "lucide-react";
+import { BrainIcon, SlidersHorizontalIcon } from "lucide-react";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import { useShowThinking, useShowThinkingStore } from "../../showThinkingStore";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
@@ -88,6 +90,9 @@ interface ThreadDetailsPanelProps extends Pick<
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   const visible = useClientSettings(resolveThreadDetailsVisibility);
+  const showThinking = useShowThinking(
+    scopedThreadKey({ environmentId: props.environmentId, threadId: props.threadId }),
+  );
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const fileScripts = useT3ProjectFileScripts(
     props.environmentId,
@@ -262,6 +267,35 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
 
               {visible.context && props.usage.contextWindow ? (
                 <ThreadDetailsContext usage={props.usage.contextWindow} />
+              ) : null}
+
+              {!props.draftId && visible.thinking ? (
+                <ThreadDetailsSection
+                  headingId="thread-details-thinking-heading"
+                  title="Thinking"
+                  showHeading={false}
+                >
+                  <div className="flex flex-col">
+                    <ThreadDetailsControl
+                      part="row"
+                      role="switch"
+                      aria-checked={showThinking}
+                      onClick={() =>
+                        useShowThinkingStore
+                          .getState()
+                          .setShowThinking(activeThreadRef, !showThinking)
+                      }
+                    >
+                      <BrainIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                      <span className={cn("min-w-0 flex-1", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+                        Show thinking
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {showThinking ? "On" : "Off"}
+                      </span>
+                    </ThreadDetailsControl>
+                  </div>
+                </ThreadDetailsSection>
               ) : null}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
