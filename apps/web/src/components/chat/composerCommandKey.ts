@@ -37,6 +37,7 @@ export function composerCommandKeyHandler(input: {
   readonly keybindings: ChatComposerProps["keybindings"];
   readonly sendShortcut: ChatComposerProps["settings"]["sendShortcut"];
   readonly routeKind: ChatComposerProps["routeKind"];
+  readonly isDelegateThread: boolean;
   readonly phase: ChatComposerProps["phase"];
   readonly isCompacting: boolean;
   readonly followUpBehavior: ChatComposerProps["settings"]["followUpBehavior"];
@@ -89,6 +90,7 @@ export function composerCommandKeyHandler(input: {
     keybindings,
     sendShortcut,
     routeKind,
+    isDelegateThread,
     phase,
     isCompacting,
     followUpBehavior,
@@ -204,6 +206,7 @@ export function composerCommandKeyHandler(input: {
       keybindings,
       isSoftwareKeyboardOpen,
       isDraftThread: routeKind === "draft",
+      isDelegateThread,
       isRunning: phase === "running",
       sendShortcut,
       prompt: promptRef.current,
@@ -245,12 +248,15 @@ export function composerCommandKeyHandler(input: {
     if (submissionIntent) {
       submitComposer(
         undefined,
-        resolveComposerDispatchMode({
-          running: phase === "running",
-          alternateModifier: submissionIntent === "alternate",
-          activeTurnDefault: followUpBehavior,
-          canSteer: !isCompacting,
-        }),
+        // A WIP turn never steers: that would fold it into a turn the parent hears about.
+        submissionIntent === "wip"
+          ? "queue"
+          : resolveComposerDispatchMode({
+              running: phase === "running",
+              alternateModifier: submissionIntent === "alternate",
+              activeTurnDefault: followUpBehavior,
+              canSteer: !isCompacting,
+            }),
         submissionIntent,
       );
       return true;

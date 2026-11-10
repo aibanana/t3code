@@ -249,8 +249,9 @@ export function delegatedTaskProgress(projection: {
       .filter((message) => message.notification?.source.kind === "monitor")
       .map((message) => message.runId),
   );
+  // WIP turns are the user's side work in the child, not the task's.
   const workRuns = projection.runs.filter(
-    (run) => !monitorRuns.has(run.id) && run.status !== "rolled_back",
+    (run) => !monitorRuns.has(run.id) && run.status !== "rolled_back" && run.wip !== true,
   );
   const active = workRuns.some(
     (run) => !terminal(run.status) && !(run.status === "queued" && run.queueHeld === true),

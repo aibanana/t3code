@@ -1962,6 +1962,100 @@ it.layer(Layer.merge(layerTest, ProviderContinuationRequests.layer))(
       }),
     );
 
+    it.effect("keeps a WIP turn in the child but reports a normal follow-up", () =>
+      Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const eventSink = yield* EventSink.EventSinkV2;
+        const now = yield* DateTime.now;
+        const parentThreadId = ThreadId.make("thread:wip-followup-parent");
+        const projectId = ProjectId.make("project:wip-followup");
+        const parentRunId = RunId.make("run:wip-followup-parent");
+        const rootNodeId = NodeId.make("node:wip-followup-parent");
+        yield* seedParentWithTerminalTask({
+          threadId: parentThreadId,
+          projectId,
+          runId: parentRunId,
+          rootNodeId,
+          taskId: NodeId.make("node:wip-followup-seed"),
+          deliveryState: "acknowledged",
+          now,
+        });
+        const child = yield* seedRestartCancelledChild({
+          parentThreadId,
+          projectId,
+          parentRunId,
+          rootNodeId,
+          name: "wip-followup-child",
+          completionWake: "always",
+          continuationPending: false,
+          runStatus: "completed",
+          now,
+        });
+        yield* orchestrator.recoverDelegatedTasks;
+        const tasksBefore = (yield* orchestrator.getThreadProjection(parentThreadId)).subagents
+          .length;
+        const send = (name: string, wip: boolean) =>
+          orchestrator.dispatch({
+            type: "message.dispatch",
+            createdBy: "user",
+            creationSource: "web",
+            commandId: CommandId.make(`command:wip-followup:${name}`),
+            threadId: child.childThreadId,
+            messageId: MessageId.make(`message:wip-followup:${name}`),
+            text: name,
+            attachments: [],
+            ...(wip ? { wip: true } : {}),
+            dispatchMode: { type: "queue_after_active" },
+          });
+        yield* send("aside", true);
+        const aside = (yield* orchestrator.getThreadProjection(child.childThreadId)).runs.find(
+          (run) => run.userMessageId === "message:wip-followup:aside",
+        )!;
+        assert.isTrue(aside.wip);
+        assert.isUndefined(aside.delegatedTaskId);
+
+        // Continuing an interrupted WIP turn keeps it WIP.
+        yield* eventSink.write({
+          events: [
+            {
+              id: EventId.make("event:wip-followup-aside-interrupted"),
+              type: "run.updated",
+              threadId: child.childThreadId,
+              runId: aside.id,
+              occurredAt: now,
+              payload: { ...aside, status: "interrupted", startedAt: now, completedAt: now },
+            },
+          ],
+        });
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          createdBy: "user",
+          creationSource: "web",
+          commandId: CommandId.make("command:wip-followup:continue"),
+          threadId: child.childThreadId,
+          messageId: MessageId.make("message:wip-followup:continue"),
+          text: "Continue",
+          attachments: [],
+          manualContinuationOfRunId: aside.id,
+          dispatchMode: { type: "start_immediately" },
+        });
+        yield* send("report", false);
+
+        const runs = (yield* orchestrator.getThreadProjection(child.childThreadId)).runs;
+        const continued = runs.find(
+          (run) => run.userMessageId === "message:wip-followup:continue",
+        )!;
+        const report = runs.find((run) => run.userMessageId === "message:wip-followup:report")!;
+        assert.isTrue(continued.wip);
+        assert.isUndefined(continued.delegatedTaskId);
+        assert.isUndefined(report.wip);
+        assert.isDefined(report.delegatedTaskId);
+        const tasks = (yield* orchestrator.getThreadProjection(parentThreadId)).subagents;
+        assert.equal(tasks.length, tasksBefore + 1);
+        assert.isTrue(tasks.some((task) => task.id === report.delegatedTaskId));
+      }),
+    );
+
     it.effect("delivers the run a background command's wake starts after the original result", () =>
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;

@@ -1185,6 +1185,41 @@ it.effect("wakes the parent once when its delegated task asks a question", () =>
       ],
     );
 
+    // A question asked in a WIP turn stays in the child.
+    const wipRun = {
+      ...childRun,
+      id: RunId.make("run:question-wip"),
+      ordinal: childRun.ordinal + 1,
+      wip: true,
+    };
+    const wipQuestion = requestEvent(
+      "event:wip-question",
+      "request:wip-question",
+      "message",
+      "user_input",
+      wipRun,
+    );
+    yield* eventSink.write({
+      events: [
+        {
+          id: EventId.make("event:wip-run"),
+          type: "run.updated",
+          threadId: task.childThreadId!,
+          runId: wipRun.id,
+          occurredAt: now,
+          payload: wipRun,
+        },
+        wipQuestion,
+      ],
+    });
+    yield* reactor.handle(wipQuestion);
+    assert.equal(
+      (yield* projections.getThreadProjection(parentThreadId)).messages.filter(
+        (message) => message.notification !== undefined,
+      ).length,
+      wakes.length,
+    );
+
     const wakeRun = (yield* projections.getThreadRecords(parentThreadId, ["runs"])).runs.find(
       (run) => run.userMessageId === wakes[0]!.id,
     )!;

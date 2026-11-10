@@ -1316,6 +1316,7 @@ export function useComposerSend(input: ComposerSendInput) {
           modelSelection: ctxSelectedModelSelection,
           runtimeMode,
           interactionMode: sendInteractionMode,
+          ...(submissionIntent === "wip" ? { wip: true } : {}),
         },
       });
       if (compactResult._tag === "Failure") {
@@ -1381,6 +1382,7 @@ export function useComposerSend(input: ComposerSendInput) {
           interactionMode: sendInteractionMode,
           dispatchMode: turnDispatchMode,
           ...(freshArm === undefined ? {} : { freshContext: true }),
+          ...(submissionIntent === "wip" ? { wip: true } : {}),
           ...(bootstrap ? { bootstrap } : {}),
           createdAt: messageCreatedAt,
         },

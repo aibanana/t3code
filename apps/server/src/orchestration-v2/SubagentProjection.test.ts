@@ -233,6 +233,18 @@ it("reports the run that ended last, not the highest ordinal", () => {
   });
   assert.equal(progress.state, "result_available");
   assert.equal(progress.resultRun?.ordinal, 3);
+
+  // A WIP turn, running or finished, is the user's side work, not the task's.
+  const withWip = (status: OrchestrationV2Run["status"]) =>
+    delegatedTaskProgress({
+      ...projection,
+      runs: [
+        ended(3, "2026-07-24T10:10:00.000Z"),
+        { ...ended(5, "2026-07-24T10:20:00.000Z"), status, wip: true },
+      ],
+    });
+  assert.equal(withWip("running").state, "result_available");
+  assert.equal(withWip("completed").resultRun?.ordinal, 3);
 });
 
 it("waits for nested work and retains the report across monitor acknowledgements", () => {

@@ -30,6 +30,7 @@ export function useStableHandoffRuns(
           ordinal: run.ordinal,
           providerInstanceId: run.providerInstanceId,
           modelSelection: run.modelSelection,
+          ...(run.wip === true ? { wip: true } : {}),
         }));
   setState({ source: runs, signature, value });
   return value;

@@ -23,6 +23,12 @@ does the same. Change these shortcuts in **Settings → Keybindings** under
 or **Composer: Send and Start New Thread**. These bindings take priority over the
 send shortcut. Click the send button to use the configured follow-up behavior.
 
+In a delegated task's thread, `ctrl+cmd+Enter` sends the message as WIP: it starts a turn, or
+queues one behind running work, that is not reported to the thread that delegated the task.
+Questions the delegate asks during that turn wait for you in its thread. Your message and the
+delegate's reply are labelled **WIP · not reported to parent**. Change it under
+**Composer: Send as WIP** in Keybindings.
+
 When a thread has queued messages, `mod+Shift+Enter` sends the first one as a steer
 while a turn is running, or as a new turn when the thread is stopped. Change it under
 **Queue: Send First Queued Message** in Keybindings.

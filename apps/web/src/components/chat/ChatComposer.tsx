@@ -359,6 +359,8 @@ export interface ChatComposerProps {
   supportsQuestionAttachments: boolean;
   maxFileAttachmentBytes: number | null;
   routeKind: "server" | "draft";
+  /** A delegate's thread, where Send as WIP keeps a turn from the parent. */
+  isDelegateThread?: boolean;
   routeThreadRef: ScopedThreadRef;
   draftId: DraftId | null;
   multipleModelSelections: ReadonlyArray<ModelSelection> | null;
@@ -2313,6 +2315,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       keybindings,
       sendShortcut: settings.sendShortcut,
       routeKind,
+      isDelegateThread: props.isDelegateThread === true,
       phase,
       isCompacting,
       followUpBehavior,

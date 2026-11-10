@@ -129,6 +129,8 @@ const make = Effect.gen(function* () {
       const run =
         runs.find((run) => run.id === event.runId) ??
         runs.toSorted((a, b) => b.ordinal - a.ordinal)[0];
+      // A WIP turn is the user's own work in the child; its questions stay there.
+      if (run?.wip === true) return;
       const taskId =
         run?.delegatedTaskId ??
         (child.forkedFrom?.type === "node" ? child.forkedFrom.nodeId : undefined);

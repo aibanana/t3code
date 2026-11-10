@@ -122,6 +122,16 @@ describe("composerSubmissionIntentForKey", () => {
     ).toBe(expected);
   });
 
+  it("sends as WIP with ctrl+cmd+enter only in a delegate thread", () => {
+    const wipKeys = { ...enter, ctrlKey: true, metaKey: true };
+    const mac = { ...input, platform: "MacIntel", event: wipKeys };
+    expect(composerSubmissionIntentForKey({ ...mac, isDelegateThread: true })).toBe("wip");
+    expect(
+      composerSubmissionIntentForKey({ ...mac, isDelegateThread: true, isRunning: true }),
+    ).toBe("wip");
+    expect(composerSubmissionIntentForKey(mac)).toBeNull();
+  });
+
   it("honors the send preference with an existing install's saved alternate binding", () => {
     const keybindings = mergeWithDefaultKeybindings(
       compileResolvedKeybindingsConfig([

@@ -473,6 +473,7 @@ function hasPendingChildRuns(
     (run) =>
       !ThreadManagementService.isTerminalRunStatus(run.status) &&
       !(run.status === "queued" && run.queueHeld === true) &&
+      run.wip !== true &&
       (delegatedRun === undefined || run.ordinal > delegatedRun.ordinal),
   );
 }
@@ -571,7 +572,7 @@ function directAppOwnedChildTasks(
   );
   const taskIds = new Set(
     target.runs
-      .filter((run) => returnedRunIds.has(run.id))
+      .filter((run) => returnedRunIds.has(run.id) && run.wip !== true)
       .map((run) => run.delegatedTaskId ?? original?.id),
   );
   return parent.subagents.filter(
@@ -593,7 +594,9 @@ function taskResultTransfer(
       .filter(
         (run) =>
           run.delegatedTaskId === task.id ||
-          (originalRun?.delegatedTaskId === undefined && run.delegatedTaskId === undefined),
+          (originalRun?.delegatedTaskId === undefined &&
+            run.delegatedTaskId === undefined &&
+            run.wip !== true),
       )
       .map((run) => run.id),
   );
@@ -658,6 +661,7 @@ function latestTerminalResultRun(
         ThreadManagementService.isTerminalRunStatus(run.status) &&
         !monitorRunIds.has(run.id) &&
         run.status !== "rolled_back" &&
+        run.wip !== true &&
         (run.id === delegatedRun?.id || run.startedAt !== null),
     )
     .reduce<OrchestrationV2Run | undefined>(
