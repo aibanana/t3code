@@ -47,6 +47,8 @@ import { cn } from "~/lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { FetchedToolOutput, V2ItemInspector } from "./V2ItemInspector";
 import { SubagentNotificationLink } from "./V2LifecycleRow";
+import { NotificationSentText } from "./NotificationSentText";
+import type { NotificationTurnItem } from "./notificationSentText.logic";
 import {
   TimelineRowCtx,
   TimelineRowActivityCtx,
@@ -158,13 +160,29 @@ type WorkEntryRowProps = {
 };
 
 export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEntryRowProps) {
-  const ctx = use(TimelineRowCtx);
   const item = props.workEntry.projectedItem?.item;
-  const childThreadId =
-    item?.type === "notification" ? notificationChildThreadId(item.source) : undefined;
-  if (item?.type !== "notification" || childThreadId === undefined) {
-    return <WorkEntryLogRow {...props} />;
-  }
+  if (item?.type !== "notification") return <WorkEntryLogRow {...props} />;
+  const childThreadId = notificationChildThreadId(item.source);
+  return (
+    <>
+      {childThreadId === undefined ? (
+        <WorkEntryLogRow {...props} />
+      ) : (
+        <NotificationChip {...props} item={item} childThreadId={childThreadId} />
+      )}
+      <NotificationSentText item={item} />
+    </>
+  );
+});
+
+function NotificationChip(
+  props: WorkEntryRowProps & {
+    item: NotificationTurnItem;
+    childThreadId: NonNullable<ReturnType<typeof notificationChildThreadId>>;
+  },
+) {
+  const ctx = use(TimelineRowCtx);
+  const { item, childThreadId, ...rowProps } = props;
   return (
     <SubagentNotificationLink
       parentRef={scopeThreadRef(ctx.activeThreadEnvironmentId, item.threadId)}
@@ -174,10 +192,10 @@ export const SimpleWorkEntryRow = memo(function SimpleWorkEntryRow(props: WorkEn
       createdAt={props.workEntry.createdAt}
       timestampFormat={ctx.timestampFormat}
       onOpenThread={ctx.onOpenThread}
-      fallback={<WorkEntryLogRow {...props} />}
+      fallback={<WorkEntryLogRow {...rowProps} />}
     />
   );
-});
+}
 
 function WorkEntryLogRow(props: WorkEntryRowProps) {
   const { workEntry, workspaceRoot, displayLabel } = props;
