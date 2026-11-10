@@ -32,7 +32,17 @@ import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import { resolveThreadDetailsVisibility, THREAD_DETAILS_ITEMS } from "./threadDetailsItems";
 import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
-import { BrainIcon, ScrollTextIcon, SlidersHorizontalIcon } from "lucide-react";
+import {
+  BrainIcon,
+  CopyIcon,
+  FolderIcon,
+  ScrollTextIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
+import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
+import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { MiddleTruncate } from "../ui/middle-truncate";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 import { toggleTranscriptMode, useTranscriptMode } from "../../transcriptModeStore";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useShowThinking, useShowThinkingStore } from "../../showThinkingStore";
@@ -96,6 +106,21 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
     threadId: props.threadId,
   });
   const showThinking = useShowThinking(threadKey);
+  const folderPath = props.worktreePath ?? props.gitCwd;
+  const { copyToClipboard: copyFolderPath } = useCopyToClipboard<{ path: string }>({
+    onCopy: ({ path }) => {
+      toastManager.add({ type: "success", title: "Path copied", description: path });
+    },
+    onError: (error) => {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: "Failed to copy path",
+          description: error instanceof Error ? error.message : "An error occurred.",
+        }),
+      );
+    },
+  });
   const transcript = useTranscriptMode(threadKey);
   const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
   const fileScripts = useT3ProjectFileScripts(
@@ -217,6 +242,31 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                         onDeleteScript={props.onDeleteProjectScript}
                       />
                     ) : null}
+                  </div>
+                </ThreadDetailsSection>
+              ) : null}
+
+              {visible.path && folderPath ? (
+                <ThreadDetailsSection
+                  headingId="thread-details-folder-heading"
+                  title="Folder"
+                  showHeading={false}
+                >
+                  <div className="flex flex-col">
+                    <ThreadDetailsControl
+                      part="row"
+                      aria-label={`Copy folder path ${folderPath}`}
+                      onClick={() => {
+                        const path = formatFilePathForClipboard(folderPath);
+                        copyFolderPath(path, { path });
+                      }}
+                    >
+                      <FolderIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                      <span className="flex min-w-0 flex-1 font-mono text-xs">
+                        <MiddleTruncate value={folderPath} variant="cap-aligned" className="flex" />
+                      </span>
+                      <CopyIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                    </ThreadDetailsControl>
                   </div>
                 </ThreadDetailsSection>
               ) : null}
