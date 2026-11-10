@@ -1072,6 +1072,22 @@ describe("deriveMessagesTimelineRows", () => {
     expect(
       expandedRows.find((row) => row.kind === "turn-fold" && row.expanded === true),
     ).toBeDefined();
+
+    // Transcript mode drops the fold and gives each tool call its own open row.
+    const transcriptRows = deriveMessagesTimelineRows({
+      timelineEntries,
+      isWorking: false,
+      activeTurnStartedAt: null,
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+      transcript: true,
+    });
+    expect(transcriptRows.map((row) => row.id)).toEqual([
+      "user-entry",
+      "assistant-first-entry",
+      "transcript:work-entry-1",
+      "assistant-final-entry",
+    ]);
   });
 
   it.each([1, 2, 3])("folds %i completed activities after the terminal response", (count) => {
@@ -1803,6 +1819,15 @@ describe("deriveMessagesTimelineRows", () => {
     const live = shown.find((row) => row.kind === "work-live");
     expect(live).toMatchObject({ entry: { id: "running-command" } });
     expect(live).not.toHaveProperty("thought");
+
+    // Transcript mode also lists the running tool on its own row instead of the live summary.
+    const transcript = deriveMessagesTimelineRows({ ...input, transcript: true });
+    expect(transcript.some((row) => row.kind === "work-live")).toBe(false);
+    expect(transcript.filter((row) => row.kind === "work").map((row) => row.id)).toEqual([
+      "old-thought-entry",
+      "new-thought-entry",
+      "transcript:running-command-entry",
+    ]);
   });
 
   it("keeps an actually running tool in the shared activity row", () => {

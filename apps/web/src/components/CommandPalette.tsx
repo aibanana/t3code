@@ -76,8 +76,10 @@ import {
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
+  ScrollTextIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import { toggleTranscriptMode } from "../transcriptModeStore";
 import {
   useDeferredValue,
   useEffect,
@@ -1327,6 +1329,20 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: "chat.find",
       run: async () => {
         openThreadFind(activeThreadKey);
+      },
+    });
+  }
+
+  if (activeThreadKey !== null) {
+    actionItems.push({
+      kind: "action",
+      value: "toggle-transcript-mode",
+      title: "Toggle transcript mode",
+      searchTerms: ["transcript", "verbose", "tool calls", "outputs", "commands", "expand all"],
+      icon: <ScrollTextIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "chat.toggleTranscript",
+      run: async () => {
+        toggleTranscriptMode(activeThreadKey);
       },
     });
   }

@@ -138,6 +138,7 @@ import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useShowThinking } from "../../showThinkingStore";
+import { useTranscriptMode } from "../../transcriptModeStore";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -577,8 +578,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
 
   const preferredToolCallVisibility = useClientSettings((settings) => settings.toolCallVisibility);
   const showThinking = useShowThinking(routeThreadKey);
-  const toolCallVisibility =
-    findActive && preferredToolCallVisibility === "zen" ? "hideAll" : preferredToolCallVisibility;
+  const transcript = useTranscriptMode(routeThreadKey);
+  const toolCallVisibility = transcript
+    ? "showAll"
+    : findActive && preferredToolCallVisibility === "zen"
+      ? "hideAll"
+      : preferredToolCallVisibility;
   const revealedMessageId = citationRequest?.citation.messageId ?? null;
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
   const findFoldRunIds = findActive
@@ -694,6 +699,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     toolCallVisibility,
     revealedMessageId,
     showThinking,
+    transcript,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
   const matchedApprovalRequestIds = new Set<string>();
@@ -1499,6 +1505,7 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
               isExpandedToolGroup={row.isExpandedToolGroup}
               displayLabel={row.displayLabel}
               inlineThinking={row.inlineThinking === true}
+              transcript={row.transcript === true}
             />
           ) : null}
           {row.kind === "work-live" ? <LiveWorkEntryTimelineRow row={row} /> : null}

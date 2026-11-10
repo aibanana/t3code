@@ -517,6 +517,8 @@ type MessagesTimelineRowContent =
       displayLabel?: string;
       /** A thought shown open on its own row, for threads with thinking shown. */
       inlineThinking?: true;
+      /** One open entry per row, for threads in transcript mode. */
+      transcript?: true;
     }
   | {
       kind: "work-live";
@@ -1521,10 +1523,11 @@ export function deriveMessagesTimelineRows(input: {
   toolCallVisibility?: ToolCallVisibility;
   revealedMessageId?: MessageId | null;
   showThinking?: boolean;
+  transcript?: boolean;
 }): MessagesTimelineRow[] {
   const timelineEntries = timelineRowEntries(input);
   const showsThoughtInline = (entry: WorkLogEntry) =>
-    input.showThinking === true &&
+    (input.showThinking === true || input.transcript === true) &&
     entry.itemType === "reasoning" &&
     (entry.detail?.trim() ?? "") !== "";
   const isPendingApproval = (entry: WorkLogEntry) => {
@@ -1572,7 +1575,7 @@ export function deriveMessagesTimelineRows(input: {
   });
   const runlessWorkActive = input.isWorking && input.runlessWorkActive === true;
   const foldsByAnchorEntryId =
-    input.toolCallVisibility === "zen"
+    input.toolCallVisibility === "zen" || input.transcript === true
       ? new Map<string, TurnFold>()
       : deriveTurnFolds({
           timelineEntries: timelineEntries,
@@ -1624,7 +1627,11 @@ export function deriveMessagesTimelineRows(input: {
     : timelineEntries.length;
 
   const activeToolEntries: Array<Extract<TimelineEntry, { kind: "work" }>> = [];
-  if (input.isWorking && (unsettledRunId !== null || runlessWorkActive)) {
+  if (
+    input.isWorking &&
+    input.transcript !== true &&
+    (unsettledRunId !== null || runlessWorkActive)
+  ) {
     let tailAttemptId: string | null | undefined;
     for (let index = timelineEntries.length - 1; index >= activeTurnHeaderIndex; index -= 1) {
       const entry = timelineEntries[index]!;
@@ -1956,6 +1963,19 @@ export function deriveMessagesTimelineRows(input: {
           groupedEntries: [timelineEntry.entry],
           isExpandedToolGroup: false,
         });
+        continue;
+      }
+      if (input.transcript === true) {
+        if (workEntryIsVisibleInGroup(timelineEntry.entry, true)) {
+          nextRows.push({
+            kind: "work",
+            id: `transcript:${timelineEntry.id}`,
+            createdAt: timelineEntry.createdAt,
+            groupedEntries: [timelineEntry.entry],
+            isExpandedToolGroup: false,
+            transcript: true,
+          });
+        }
         continue;
       }
       const groupedEntries = [timelineEntry.entry];
@@ -2617,6 +2637,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.isExpandedToolGroup === bw.isExpandedToolGroup &&
         a.displayLabel === bw.displayLabel &&
         a.inlineThinking === bw.inlineThinking &&
+        a.transcript === bw.transcript &&
         Equal.equals(a.groupedEntries, bw.groupedEntries)
       );
     }

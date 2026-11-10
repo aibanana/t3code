@@ -62,6 +62,7 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   isExpandedToolGroup,
   displayLabel,
   inlineThinking = false,
+  transcript = false,
 }: {
   anchorKey: string;
   disclosureAnchorKey?: string;
@@ -69,6 +70,7 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   isExpandedToolGroup: boolean;
   displayLabel?: string | undefined;
   inlineThinking?: boolean;
+  transcript?: boolean;
 }) {
   const { workspaceRoot, routeThreadKey, onToggleWorkEntry, pendingApprovals } =
     use(TimelineRowCtx);
@@ -100,7 +102,8 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   }
 
   return (
-    <section aria-label="Activity">
+    // Transcript mode shows outputs at full length, so their scroll caps are lifted.
+    <section aria-label="Activity" className={transcript ? "[&_*]:!max-h-none" : undefined}>
       {nonEmptyEntries.map((workEntry) => (
         <SimpleWorkEntryRow
           key={workEntry.id}
@@ -108,6 +111,7 @@ export const WorkGroupSection = memo(function WorkGroupSection({
           workspaceRoot={workspaceRoot}
           displayLabel={displayLabel}
           onToggleEntry={onToggleStandaloneEntry}
+          defaultExpanded={transcript}
         />
       ))}
     </section>

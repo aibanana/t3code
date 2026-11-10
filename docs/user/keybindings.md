@@ -147,6 +147,13 @@ update an older server to enable it. Select **Retry** if a search fails. It defa
 `mod+f` outside terminals and previews. Press **Enter** or **Shift+Enter** to move between matches,
 and **Escape** to close find.
 
+## Transcript mode
+
+`chat.toggleTranscript` shows every tool call, command, output, and thought in the active thread,
+with nothing folded. It applies to that thread only and turns off when you reload. It defaults to
+`ctrl+o` outside terminals and previews, and is also in the command palette and the thread details
+card.
+
 ## Precedence
 
 The last rule whose key and condition both match wins, even if it belongs to a
