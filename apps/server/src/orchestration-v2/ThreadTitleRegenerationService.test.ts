@@ -173,6 +173,8 @@ function recordRun(input: {
   readonly user: string;
   readonly assistant: string;
   readonly status?: "completed" | "rolled_back";
+  /** A rewind removes the run's messages; only its rolled-back run remains. */
+  readonly messages?: boolean;
 }) {
   return Effect.gen(function* () {
     const eventSink = yield* EventSink.EventSinkV2;
@@ -248,8 +250,9 @@ function recordRun(input: {
             updatedAt: now,
           },
         },
-        message("user", input.user),
-        message("assistant", input.assistant),
+        ...(input.messages === false
+          ? []
+          : [message("user", input.user), message("assistant", input.assistant)]),
       ],
     });
   });
@@ -437,7 +440,7 @@ describe("ThreadTitleRegenerationService", () => {
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 
-  it.effect("titles a fork's first message with the source history up to the fork point", () =>
+  it.effect("titles a side chat's first message with the source history up to the fork point", () =>
     Effect.gen(function* () {
       const harness = makeHarness();
       yield* Effect.gen(function* () {
@@ -477,6 +480,8 @@ describe("ThreadTitleRegenerationService", () => {
           sourceThreadId,
           targetThreadId: forkThreadId,
           sourcePoint: { type: "run", runId: forkRunId },
+          // Plain forks keep their title; side chats still get one from their first message.
+          sideChat: true,
           createdBy: "user",
           creationSource: "web",
         });
@@ -511,6 +516,67 @@ describe("ThreadTitleRegenerationService", () => {
         assert.notInclude(call?.forkSource?.history, "Rolled back attempt");
         const fork = yield* threads.getThreadProjection(forkThreadId);
         assert.equal(fork.thread.title, "Generated title");
+
+        // A plain fork keeps its title on its first message.
+        const plainForkId = ThreadId.make("thread:title:fork:plain");
+        yield* threads.dispatch({
+          type: "thread.fork",
+          commandId: CommandId.make("command:title:fork:plain"),
+          sourceThreadId,
+          targetThreadId: plainForkId,
+          sourcePoint: { type: "run", runId: forkRunId },
+          createdBy: "user",
+          creationSource: "web",
+        });
+        const plainTitle = (yield* threads.getThreadProjection(plainForkId)).thread.title;
+        yield* threads.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make("command:title:fork:plain:message"),
+          threadId: plainForkId,
+          messageId: MessageId.make("command:title:fork:plain:message:message"),
+          text: "Try SQLite instead",
+          titleSeed: "Try SQLite instead",
+          attachments: [],
+          modelSelection,
+          dispatchMode: { type: "defer_start" },
+          createdBy: "user",
+          creationSource: "web",
+        });
+        const plainFork = yield* threads.getThreadProjection(plainForkId);
+        assert.equal(plainFork.thread.title, plainTitle);
+        assert.notOk(plainFork.thread.titleRegeneration);
+
+        // So does a thread rewound to its first message and sent again.
+        const rewoundThreadId = yield* createThread({
+          command: "command:title:rewound:create",
+          thread: "thread:title:rewound",
+        });
+        yield* recordRun({
+          threadId: rewoundThreadId,
+          runId: RunId.make("run:title:rewound:0"),
+          ordinal: 1,
+          user: "First try",
+          assistant: "Rewound.",
+          status: "rolled_back",
+          messages: false,
+        });
+        const rewoundTitle = (yield* threads.getThreadProjection(rewoundThreadId)).thread.title;
+        yield* threads.dispatch({
+          type: "message.dispatch",
+          commandId: CommandId.make("command:title:rewound:message"),
+          threadId: rewoundThreadId,
+          messageId: MessageId.make("command:title:rewound:message:message"),
+          text: "Second try",
+          titleSeed: "Second try",
+          attachments: [],
+          modelSelection,
+          dispatchMode: { type: "defer_start" },
+          createdBy: "user",
+          creationSource: "web",
+        });
+        const rewound = yield* threads.getThreadProjection(rewoundThreadId);
+        assert.equal(rewound.thread.title, rewoundTitle);
+        assert.notOk(rewound.thread.titleRegeneration);
       }).pipe(Effect.provide(harness.layer));
     }),
   );

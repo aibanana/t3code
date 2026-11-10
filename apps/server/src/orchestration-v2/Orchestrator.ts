@@ -5800,7 +5800,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const userMessages = projection.messages.filter((message) => message.role === "user");
     const onlyMaintenanceHistory =
       userMessages.length > 0 && userMessages.every(isNativeMaintenanceCommand);
+    // A thread rewound to its start, or a fork (side chats aside), is not new: keep its title.
+    const keepsTitle =
+      projection.runs.some((run) => run.status === "rolled_back") ||
+      (projection.thread.lineage.relationshipToParent === "fork" &&
+        projection.thread.lineage.sideChat !== true);
     if (
+      !keepsTitle &&
       !isNativeMaintenanceCommand(command) &&
       ((command.titleSeed !== undefined &&
         (yield* projectionStore
