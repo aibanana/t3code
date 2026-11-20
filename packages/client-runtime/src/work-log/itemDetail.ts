@@ -2,6 +2,11 @@ import type { AssetResource, OrchestrationV2TurnItem } from "@t3tools/contracts"
 import { toolOutputImageBlocks, toolOutputImages } from "@t3tools/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 
+import { formatJsonTextForDisplay, formatJsonValueForDisplay } from "./prettyJson.ts";
+
+/** `display` reformats JSON for reading; `raw` keeps the tool's own JSON, only indented. */
+export type ToolTextMode = "display" | "raw";
+
 const MAX_TEXT_BLOCK_DEPTH = 4;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -66,7 +71,11 @@ export function isJsonToolText(text: string): boolean {
   return documents.length > 1 && documents.every((document) => parseJson(document) !== undefined);
 }
 
-function prettyJsonText(text: string): string {
+function prettyJsonText(text: string, mode: ToolTextMode): string {
+  if (mode === "display") {
+    const display = formatJsonTextForDisplay(text);
+    if (display !== null) return display.text;
+  }
   const trimmed = text.trim();
   if (!/^[[{]/.test(trimmed)) return text;
   const whole = parseJson(trimmed);
@@ -90,18 +99,26 @@ function formatJsonValue(value: unknown): string | null {
   return json;
 }
 
-function formatToolValue(value: unknown, hasImagePreview = false): string | null {
+function formatToolValue(
+  value: unknown,
+  hasImagePreview = false,
+  mode: ToolTextMode = "display",
+): string | null {
   if (value === undefined || value === null) return null;
   if (hasImagePreview && isRecord(value) && value.type === "image") return null;
   const text = textFromBlocks(value, 0, toolOutputImageBlocks(value));
-  if (text !== null) return text.trim() ? prettyJsonText(text) : null;
-  return formatJsonValue(value);
+  if (text !== null) return text.trim() ? prettyJsonText(text, mode) : null;
+  const json = formatJsonValue(value);
+  return json === null || mode === "raw" ? json : formatJsonValueForDisplay(value).text;
 }
 
-export function toolCallLines(input: {
-  readonly command?: string | undefined;
-  readonly args?: unknown;
-}): {
+export function toolCallLines(
+  input: {
+    readonly command?: string | undefined;
+    readonly args?: unknown;
+  },
+  mode: ToolTextMode = "display",
+): {
   readonly command: string | null;
   readonly args: ReadonlyArray<readonly [string, string]> | null;
   readonly argsText: string | null;
@@ -116,11 +133,15 @@ export function toolCallLines(input: {
       ([key, value]): Array<readonly [string, string]> => {
         if (value === undefined) return [];
         // An empty string or null can be the point of a call (a clear or reset), so show it.
+        if (typeof value === "string" && value !== "") {
+          const display = mode === "display" ? formatJsonTextForDisplay(value) : null;
+          return [[key, display?.text ?? value]];
+        }
         return [
           [
             key,
-            typeof value === "string" && value !== ""
-              ? value
+            mode === "display"
+              ? formatJsonValueForDisplay(value).text
               : (JSON.stringify(value) ?? String(value)),
           ],
         ];
@@ -128,7 +149,7 @@ export function toolCallLines(input: {
     );
     return { command: null, args: entries.length > 0 ? entries : null, argsText: null };
   }
-  return { command: null, args: null, argsText: formatToolValue(args) };
+  return { command: null, args: null, argsText: formatToolValue(args, false, mode) };
 }
 
 function toolCallHasLines(lines: ReturnType<typeof toolCallLines>): boolean {
@@ -177,14 +198,17 @@ function commandOutputText(output: string): string {
     .join("\n");
 }
 
-export function turnItemOutputText(item: OrchestrationV2TurnItem): string | null {
+export function turnItemOutputText(
+  item: OrchestrationV2TurnItem,
+  mode: ToolTextMode = "display",
+): string | null {
   switch (item.type) {
     case "command_execution":
       return item.output?.trim() ? commandOutputText(item.output) || null : null;
     case "dynamic_tool":
       return item.outputOmitted === true
         ? null
-        : formatToolValue(item.output, item.viewedImagePath !== undefined);
+        : formatToolValue(item.output, item.viewedImagePath !== undefined, mode);
     case "file_search":
       return item.results?.length
         ? item.results

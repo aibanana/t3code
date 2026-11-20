@@ -2,7 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { ThreadId, TurnItemId, type OrchestrationV2TurnItem } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
-import { isJsonToolText, turnItemOutputImages, turnItemOutputText } from "./itemDetail.ts";
+import {
+  isJsonToolText,
+  toolCallLines,
+  turnItemOutputImages,
+  turnItemOutputText,
+} from "./itemDetail.ts";
 
 describe("isJsonToolText", () => {
   it.each([
@@ -46,6 +51,39 @@ function toolItem(output: unknown): OrchestrationV2TurnItem {
   };
 }
 
+describe("tool output text", () => {
+  it("formats JSON output for display and keeps the tool's own JSON in raw mode", () => {
+    const item = toolItem({
+      content: [{ type: "text", text: JSON.stringify({ result: JSON.stringify({ temp: 21 }) }) }],
+    });
+    expect(turnItemOutputText(item)).toBe('{ "result": { "temp": 21 } }');
+    expect(turnItemOutputText(item, "raw")).toBe('{\n  "result": "{\\"temp\\":21}"\n}');
+  });
+});
+
+describe("tool input lines", () => {
+  it("formats JSON arguments for display and keeps them as sent in raw mode", () => {
+    const args = {
+      query: JSON.stringify({ a: 1 }),
+      filter: { tags: ["x"] },
+      note: "plain",
+      empty: "",
+    };
+    expect(toolCallLines({ args }).args).toEqual([
+      ["query", '{ "a": 1 }'],
+      ["filter", '{ "tags": ["x"] }'],
+      ["note", "plain"],
+      ["empty", '""'],
+    ]);
+    expect(toolCallLines({ args }, "raw").args).toEqual([
+      ["query", '{"a":1}'],
+      ["filter", '{"tags":["x"]}'],
+      ["note", "plain"],
+      ["empty", '""'],
+    ]);
+  });
+});
+
 describe("tool image output parsing", () => {
   it.each(["image-only", "summary", "json"] as const)(
     "keeps structured fields beside %s content",
@@ -62,7 +100,7 @@ describe("tool image output parsing", () => {
         { content: [{ type: "text", text: "Sunny" }], temp: 21 },
       ]) {
         const item = toolItem({ structuredContent, content });
-        expect(turnItemOutputText(item)).toBe(JSON.stringify(structuredContent, null, 2));
+        expect(turnItemOutputText(item, "raw")).toBe(JSON.stringify(structuredContent, null, 2));
         expect(turnItemOutputImages(item)).toHaveLength(1);
       }
       for (const structuredContent of [null, {}, [], ""]) {
@@ -92,7 +130,7 @@ describe("tool image output parsing", () => {
             ? { content, structuredContent: { temp: 21 } }
             : { content };
       const withinLimit = toolItem(wrap(blocks));
-      expect(turnItemOutputText(withinLimit)).toBe(
+      expect(turnItemOutputText(withinLimit, "raw")).toBe(
         shape === "structured" ? '{\n  "temp": 21\n}' : null,
       );
       expect(turnItemOutputImages(withinLimit)).toHaveLength(8);
@@ -106,7 +144,7 @@ describe("tool image output parsing", () => {
         ]),
       );
       expect(turnItemOutputImages(overflow)).toHaveLength(8);
-      expect(turnItemOutputText(overflow)).toBe(
+      expect(turnItemOutputText(overflow, "raw")).toBe(
         (shape === "structured" ? '{\n  "temp": 21\n}' : "Two additional screenshots:") +
           "\n[image]\n[image]",
       );

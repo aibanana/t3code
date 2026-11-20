@@ -11,7 +11,7 @@ import {
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import { isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
 import { ExternalLinkIcon } from "lucide-react";
-import { memo, type ReactNode, Suspense, use } from "react";
+import { memo, type ReactNode, Suspense, use, useState } from "react";
 
 import { useRenderedAppearance } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
@@ -19,7 +19,7 @@ import { resolveDiffThemeName } from "../../lib/diffRendering";
 import { getSyntaxHighlighterPromise } from "../../lib/syntaxHighlighting";
 import { useTurnItemDetail } from "../../state/queries";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
-import { Button } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
 import ChatMarkdown from "../ChatMarkdown";
 import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
@@ -44,7 +44,7 @@ function SyntaxTokens({
   language,
 }: {
   readonly text: string;
-  readonly language: "json" | "typescript" | "html";
+  readonly language: "json" | "jsonc" | "typescript" | "html";
 }) {
   const resolvedTheme = useRenderedAppearance();
   const highlighter = use(getSyntaxHighlighterPromise(language));
@@ -69,16 +69,25 @@ function StructuredValue({
   value,
   highlightJson = false,
   language,
+  wrap = true,
 }: {
   readonly value: unknown;
   readonly highlightJson?: boolean;
-  readonly language?: "typescript" | "html" | "json";
+  readonly language?: "typescript" | "html" | "json" | "jsonc";
+  /** Off for text with aligned columns, which wrapping would scramble. */
+  readonly wrap?: boolean;
 }) {
   const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
   const isJson = highlightJson && isJsonToolText(text);
   if (!text) return null;
   return (
-    <pre className={cn("max-h-80 overflow-auto text-muted-foreground", monoClassName)}>
+    <pre
+      className={cn(
+        "max-h-80 overflow-auto text-muted-foreground",
+        monoClassName,
+        !wrap && "whitespace-pre",
+      )}
+    >
       {language || isJson ? (
         <RenderErrorBoundary fallback={text}>
           <Suspense fallback={text}>
@@ -117,6 +126,7 @@ function useFetchedTurnItem(
     item,
     output: {
       output: turnItemOutputText(item),
+      rawOutput: turnItemOutputText(item, "raw"),
       images: turnItemOutputImages(item),
       environmentId,
       pending: item === wireItem && detail.isPending,
@@ -133,6 +143,8 @@ function useFetchedTurnItem(
 
 interface ToolOutputState {
   readonly output: string | null;
+  /** The tool's own JSON, for when the formatted view hides something. */
+  readonly rawOutput: string | null;
   readonly images: ReturnType<typeof turnItemOutputImages>;
   readonly environmentId: EnvironmentId;
   readonly pending: boolean;
@@ -155,8 +167,26 @@ function ToolOutputImages(props: ToolOutputState) {
 }
 
 function ToolOutput(props: ToolOutputState) {
-  return props.output ? (
-    <StructuredValue value={props.output} highlightJson />
+  const [showRaw, setShowRaw] = useState(false);
+  const canShowRaw = props.rawOutput !== null && props.rawOutput !== props.output;
+  const text = showRaw && canShowRaw ? props.rawOutput : props.output;
+  return text ? (
+    <div className="space-y-1">
+      {canShowRaw ? (
+        <InlineButton tone="muted" onClick={() => setShowRaw((value) => !value)}>
+          {showRaw ? "Show formatted" : "Show raw"}
+        </InlineButton>
+      ) : null}
+      {/* Formatted JSON carries its annotations as comments, so it colors as JSONC. */}
+      <StructuredValue
+        value={text}
+        highlightJson
+        {...(!showRaw && props.rawOutput !== null && isJsonToolText(props.rawOutput)
+          ? { language: "jsonc" as const }
+          : {})}
+        wrap={!text.includes("/* table · ")}
+      />
+    </div>
   ) : props.pending ? (
     <div className="text-muted-foreground italic">Loading output…</div>
   ) : props.error ? (
@@ -192,21 +222,26 @@ function ToolCallBody(
   },
 ) {
   const call = toolCallLines({ command: props.command, args: props.args });
+  const rawCall = toolCallLines({ command: props.command, args: props.args }, "raw");
   return (
     <div className={cn("space-y-1.5", monoClassName)}>
       <ToolOutputImages {...props} />
       {call.command ? <ShellCommandBlock command={call.command} /> : null}
       {call.args ? (
         <div className="text-foreground/85">
-          {call.args.map(([key, value]) => (
+          {call.args.map(([key, value], index) => (
             <div key={key}>
               <span className="text-muted-foreground">{key} </span>
               {key === "html" ? (
                 <StructuredValue value={value} language="html" />
               ) : key === "code" && isJavaScriptReplTool(props.toolName) ? (
                 <StructuredValue value={value} language="typescript" />
-              ) : isJsonToolText(value) ? (
-                <StructuredValue value={value} language="json" />
+              ) : isJsonToolText(rawCall.args?.[index]?.[1] ?? value) ? (
+                <StructuredValue
+                  value={value}
+                  language="jsonc"
+                  wrap={!value.includes("/* table · ")}
+                />
               ) : (
                 value
               )}
@@ -214,7 +249,15 @@ function ToolCallBody(
           ))}
         </div>
       ) : null}
-      {call.argsText ? <StructuredValue value={call.argsText} highlightJson /> : null}
+      {call.argsText ? (
+        <StructuredValue
+          value={call.argsText}
+          {...(rawCall.argsText !== null && isJsonToolText(rawCall.argsText)
+            ? { language: "jsonc" as const }
+            : { highlightJson: true })}
+          wrap={!call.argsText.includes("/* table · ")}
+        />
+      ) : null}
       {props.outputSlot ?? <ToolOutput {...props} />}
       {props.exitCode !== undefined && props.exitCode !== 0 ? (
         <div className="text-destructive">exit {props.exitCode}</div>
