@@ -176,6 +176,12 @@ export function isClearComposerCommand(text: string): boolean {
 }
 
 /** `/side [prompt]`, or its alias `/btw [prompt]`, as the whole message. */
+/** `/wip <message>` sends the message as WIP: not reported to a delegate's parent. */
+export function parseWipCommand(text: string): { prompt: string } | null {
+  const match = /^\/wip(?:\s+([\s\S]*))?$/i.exec(text.trim());
+  return match ? { prompt: match[1]?.trim() ?? "" } : null;
+}
+
 export function parseSideChatCommand(text: string): { prompt: string } | null {
   const match = /^\/(?:side|btw)(?:\s+([\s\S]*))?$/i.exec(text.trim());
   return match ? { prompt: match[1]?.trim() ?? "" } : null;

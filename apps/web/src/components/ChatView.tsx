@@ -2998,6 +2998,7 @@ export default function ChatView(props: ChatViewProps) {
     handleInteractionModeChange,
     onSideChat: sideChat.available ? sendSideChatStable : undefined,
     sideChatDisabledReason,
+    isDelegateThread: isSubagentThread,
     handleNewThreadInActiveProject,
     persistThreadSettingsForNextTurn,
   });

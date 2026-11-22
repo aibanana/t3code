@@ -1163,6 +1163,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     threadPullRequests,
     planModeUiEnabled,
     sideChatAvailable: props.sideChatAvailable === true,
+    isDelegateThread: props.isDelegateThread === true,
     sideChatDisabledReason: props.sideChatDisabledReason ?? null,
     freshSessionAvailable: props.onFreshSession !== undefined,
     compactSlashCommandAvailable,
@@ -1950,6 +1951,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           setComposerHighlightedItemId(null);
           props.onFreshSession?.();
         }
+        return;
+      }
+      if (item.command === "wip") {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "/wip ", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+        });
+        if (applied) setComposerHighlightedItemId(null);
         return;
       }
       if (item.command === "side" || item.command === "btw") {

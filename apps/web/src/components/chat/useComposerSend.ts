@@ -1,4 +1,8 @@
-import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
+import {
+  isClearComposerCommand,
+  parseSideChatCommand,
+  parseWipCommand,
+} from "@t3tools/shared/composerTrigger";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
   mergeDirectPreviewAnnotation,
@@ -248,6 +252,8 @@ interface ComposerSendInput {
   readonly onSideChat?: ((prompt: string) => Promise<boolean>) | undefined;
   /** Refuses `/side` with this reason and keeps the draft. */
   readonly sideChatDisabledReason: string | null;
+  /** A delegate's thread, where `/wip` sends without reporting to the parent. */
+  readonly isDelegateThread: boolean;
   readonly handleNewThreadInActiveProject: () => void;
   readonly persistThreadSettingsForNextTurn: (input: {
     threadId: ThreadId;
@@ -336,6 +342,7 @@ export function useComposerSend(input: ComposerSendInput) {
     handleInteractionModeChange,
     onSideChat,
     sideChatDisabledReason,
+    isDelegateThread,
     handleNewThreadInActiveProject,
     persistThreadSettingsForNextTurn,
   } = input;
@@ -606,11 +613,22 @@ export function useComposerSend(input: ComposerSendInput) {
       });
     // A direct "send annotation" writes the draft and sends in the same tick; the reference
     // must be in the text now, not after the next render.
-    const promptForSend = directAnnotation
+    let promptForSend = directAnnotation
       ? ensureInlineContextReferences(promptRef.current, [
           previewAnnotationContextReference(directAnnotation.annotation),
         ])
       : promptRef.current;
+    // `/wip <message>` is Send as WIP for one message, like its keyboard shortcut.
+    const wipCommand =
+      isDelegateThread && !directAnnotation && !queuedRunEdit.isEditing && !answeringQuestion
+        ? parseWipCommand(promptForSend)
+        : null;
+    if (wipCommand !== null) {
+      if (!wipCommand.prompt) return;
+      promptForSend = wipCommand.prompt;
+      submissionIntent = "wip";
+      dispatchMode = "queue";
+    }
     const strandedThread = threadContextsOutsideEnvironment({
       text: promptForSend,
       records: composerThreadContexts,

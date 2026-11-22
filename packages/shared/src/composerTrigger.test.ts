@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   detectComposerTrigger,
   parseSideChatCommand,
+  parseWipCommand,
   serializeComposerFileLink,
 } from "./composerTrigger.ts";
 
@@ -109,5 +110,16 @@ describe("parseSideChatCommand", () => {
     expect(parseSideChatCommand("/sidebar")).toBeNull();
     expect(parseSideChatCommand("/btwx")).toBeNull();
     expect(parseSideChatCommand("ask /side later")).toBeNull();
+  });
+});
+
+describe("parseWipCommand", () => {
+  it("reads the message after /wip and ignores other text", () => {
+    expect(parseWipCommand("/wip")).toEqual({ prompt: "" });
+    expect(parseWipCommand("  /WIP  try the other branch\nthen report ")).toEqual({
+      prompt: "try the other branch\nthen report",
+    });
+    expect(parseWipCommand("/wipe the cache")).toBeNull();
+    expect(parseWipCommand("mark this /wip later")).toBeNull();
   });
 });

@@ -18,7 +18,7 @@ import {
 import { resolveShortcutCommand, type ShortcutEventLike } from "./keybindings";
 
 export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
-export type ComposerSlashCommand = "model" | "plan" | "default" | "side" | "btw" | "clear";
+export type ComposerSlashCommand = "model" | "plan" | "default" | "side" | "btw" | "clear" | "wip";
 /** `wip`: a delegate's turn that is not reported to its parent. */
 export type ComposerSubmissionIntent = "foreground" | "background" | "alternate" | "wip";
 
@@ -323,7 +323,7 @@ export function composerStateAtPromptEnd(
 
 export function parseStandaloneComposerSlashCommand(
   text: string,
-): Exclude<ComposerSlashCommand, "model" | "side" | "btw" | "clear"> | null {
+): Exclude<ComposerSlashCommand, "model" | "side" | "btw" | "clear" | "wip"> | null {
   const match = /^\/(plan|default)\s*$/i.exec(text.trim());
   if (!match) {
     return null;

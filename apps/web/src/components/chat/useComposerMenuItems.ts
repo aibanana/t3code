@@ -65,6 +65,7 @@ export function useComposerMenuItems({
   threadPullRequests,
   planModeUiEnabled,
   sideChatAvailable,
+  isDelegateThread,
   sideChatDisabledReason,
   freshSessionAvailable,
   compactSlashCommandAvailable,
@@ -85,6 +86,7 @@ export function useComposerMenuItems({
   readonly threadPullRequests: ReadonlyArray<ThreadPullRequestLink> | undefined;
   readonly planModeUiEnabled: boolean;
   readonly sideChatAvailable: boolean;
+  readonly isDelegateThread: boolean;
   readonly sideChatDisabledReason: string | null;
   readonly freshSessionAvailable: boolean;
   readonly compactSlashCommandAvailable: boolean;
@@ -259,6 +261,17 @@ export function useComposerMenuItems({
                 command: "btw",
                 label: "/btw",
                 description: sideChatDisabledReason ?? "Same as /side",
+              },
+            ] as const)
+          : []),
+        ...(isDelegateThread
+          ? ([
+              {
+                id: "slash:wip",
+                type: "slash-command",
+                command: "wip",
+                label: "/wip",
+                description: "Send without reporting to the parent thread",
               },
             ] as const)
           : []),
