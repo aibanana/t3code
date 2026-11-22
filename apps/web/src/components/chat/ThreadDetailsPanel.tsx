@@ -38,7 +38,12 @@ import {
   FolderIcon,
   ScrollTextIcon,
   SlidersHorizontalIcon,
+  TerminalIcon,
 } from "lucide-react";
+import { useAtomValue } from "@effect/atom-react";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { environmentThreadDetails } from "../../state/threads";
+import { claudeResumeCommand, claudeResumeSessionId } from "./threadDetailsSession";
 import { formatFilePathForClipboard } from "@t3tools/client-runtime/media-actions";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { MiddleTruncate } from "../ui/middle-truncate";
@@ -107,6 +112,31 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
   });
   const showThinking = useShowThinking(threadKey);
   const folderPath = props.worktreePath ?? props.gitCwd;
+  const claudeSessionId = useAtomValue(
+    environmentThreadDetails.threadAtom(scopeThreadRef(props.environmentId, props.threadId)),
+    (thread) =>
+      thread
+        ? claudeResumeSessionId({
+            threadId: props.threadId,
+            activeProviderThreadId: thread.projection.thread.activeProviderThreadId,
+            providerThreads: thread.projection.providerThreads,
+          })
+        : null,
+  );
+  const { copyToClipboard: copyResumeCommand } = useCopyToClipboard<{ command: string }>({
+    onCopy: ({ command }) => {
+      toastManager.add({ type: "success", title: "Resume command copied", description: command });
+    },
+    onError: (error) => {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: "Failed to copy command",
+          description: error instanceof Error ? error.message : "An error occurred.",
+        }),
+      );
+    },
+  });
   const { copyToClipboard: copyFolderPath } = useCopyToClipboard<{ path: string }>({
     onCopy: ({ path }) => {
       toastManager.add({ type: "success", title: "Path copied", description: path });
@@ -246,27 +276,53 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 </ThreadDetailsSection>
               ) : null}
 
-              {visible.path && folderPath ? (
+              {folderPath && (visible.path || (visible.session && claudeSessionId)) ? (
                 <ThreadDetailsSection
                   headingId="thread-details-folder-heading"
                   title="Folder"
                   showHeading={false}
                 >
                   <div className="flex flex-col">
-                    <ThreadDetailsControl
-                      part="row"
-                      aria-label={`Copy folder path ${folderPath}`}
-                      onClick={() => {
-                        const path = formatFilePathForClipboard(folderPath);
-                        copyFolderPath(path, { path });
-                      }}
-                    >
-                      <FolderIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-                      <span className="flex min-w-0 flex-1 font-mono text-xs">
-                        <MiddleTruncate value={folderPath} variant="cap-aligned" className="flex" />
-                      </span>
-                      <CopyIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-                    </ThreadDetailsControl>
+                    {visible.path ? (
+                      <ThreadDetailsControl
+                        part="row"
+                        aria-label={`Copy folder path ${folderPath}`}
+                        onClick={() => {
+                          const path = formatFilePathForClipboard(folderPath);
+                          copyFolderPath(path, { path });
+                        }}
+                      >
+                        <FolderIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                        <span className="flex min-w-0 flex-1 font-mono text-xs">
+                          <MiddleTruncate
+                            value={folderPath}
+                            variant="cap-aligned"
+                            className="flex"
+                          />
+                        </span>
+                        <CopyIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                      </ThreadDetailsControl>
+                    ) : null}
+                    {visible.session && claudeSessionId ? (
+                      <ThreadDetailsControl
+                        part="row"
+                        aria-label={`Copy command to resume Claude session ${claudeSessionId}`}
+                        onClick={() => {
+                          const command = claudeResumeCommand(folderPath, claudeSessionId);
+                          copyResumeCommand(command, { command });
+                        }}
+                      >
+                        <TerminalIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                        <span className="flex min-w-0 flex-1 font-mono text-xs">
+                          <MiddleTruncate
+                            value={claudeSessionId}
+                            variant="cap-aligned"
+                            className="flex"
+                          />
+                        </span>
+                        <CopyIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+                      </ThreadDetailsControl>
+                    ) : null}
                   </div>
                 </ThreadDetailsSection>
               ) : null}
