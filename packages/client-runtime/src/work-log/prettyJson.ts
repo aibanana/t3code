@@ -11,6 +11,50 @@ const PACKED_VALUE_MAX = 40;
 const TABLE_MIN_ROWS = 3;
 const TABLE_MAX_COLUMNS = 12;
 const TABLE_CELL_MAX = 40;
+/** Marks a text block's first line while printing; removed before the text is returned. */
+const BLOCK_MARK = "\uE000";
+
+/** Keys whose value names the file a sibling's text came from. */
+const PATH_KEYS = new Set(["filePath", "file_path", "path", "file", "filename", "fileName"]);
+/** File extensions to highlighter language ids. Unknown extensions show as plain text. */
+const EXTENSION_LANGUAGES: Readonly<Record<string, string>> = {
+  md: "markdown",
+  markdown: "markdown",
+  mdx: "markdown",
+  ts: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  tsx: "tsx",
+  js: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  jsx: "jsx",
+  json: "json",
+  jsonc: "jsonc",
+  py: "python",
+  rs: "rust",
+  go: "go",
+  sh: "shellscript",
+  bash: "shellscript",
+  zsh: "shellscript",
+  yaml: "yaml",
+  yml: "yaml",
+  toml: "toml",
+  html: "html",
+  css: "css",
+  sql: "sql",
+  swift: "swift",
+  kt: "kotlin",
+  java: "java",
+  rb: "ruby",
+  c: "c",
+  h: "c",
+  cpp: "cpp",
+  cc: "cpp",
+  hpp: "cpp",
+  diff: "diff",
+  patch: "diff",
+};
 
 type Node =
   | { readonly kind: "value"; readonly json: string; readonly decoded: number }
@@ -25,6 +69,27 @@ type Node =
 interface Stats {
   deepest: number;
   tables: number;
+  blocks: Array<{ language: string | null; text: string; lineCount: number }>;
+}
+
+/** The language of a file whose path an object names, for highlighting its text fields. */
+function fileLanguage(entries: ReadonlyArray<readonly [string, Node]>): string | null {
+  for (const [key, item] of entries) {
+    if (!PATH_KEYS.has(key) || item.kind !== "value") continue;
+    const path = tryParse(item.json);
+    if (typeof path !== "string") continue;
+    const extension = /\.([A-Za-z0-9]+)$/.exec(path)?.[1]?.toLowerCase();
+    const language = extension === undefined ? undefined : EXTENSION_LANGUAGES[extension];
+    if (language !== undefined) return language;
+  }
+  return null;
+}
+
+/** A text block's value sits on its first line, so its separator goes there too. */
+function withSeparator(printed: string, separator: string): string {
+  if (!separator || !printed.startsWith(BLOCK_MARK)) return printed + separator;
+  const end = printed.indexOf("\n");
+  return end === -1 ? printed + separator : printed.slice(0, end) + separator + printed.slice(end);
 }
 
 function tryParse(text: string): unknown {
@@ -178,7 +243,13 @@ function tableLines(node: Node, indent: number): ReadonlyArray<string> | null {
 }
 
 /** Prints `node`, whose first line already holds `prefixLength` characters at `indent`. */
-function print(node: Node, indent: number, prefixLength: number, stats: Stats): string {
+function print(
+  node: Node,
+  indent: number,
+  prefixLength: number,
+  stats: Stats,
+  language: string | null = null,
+): string {
   const single = inline(node, WIDTH - indent - prefixLength);
   if (single !== null) return single;
   const pad = " ".repeat(indent + 2);
@@ -187,8 +258,10 @@ function print(node: Node, indent: number, prefixLength: number, stats: Stats): 
     case "value":
       return node.json;
     case "text": {
-      const lines = node.lines.map((line) => " ".repeat(indent + 4) + commentSafe(line));
-      return `/* text\n${lines.join("\n")}\n${pad}*/ ""`;
+      // The text follows as line comments; a client can lift it out as a block of its own.
+      stats.blocks.push({ language, text: node.lines.join("\n"), lineCount: node.lines.length });
+      const lines = node.lines.map((line) => `${pad}// ${line}`);
+      return `${BLOCK_MARK}/* ${language ?? "text"} ↓ */ ""\n${lines.join("\n")}`;
     }
     case "array": {
       const table = tableLines(node, indent + 2);
@@ -215,12 +288,17 @@ function print(node: Node, indent: number, prefixLength: number, stats: Stats): 
       }
       const items = node.items.map(
         (item, index) =>
-          pad + print(item, indent + 2, 0, stats) + (index < node.items.length - 1 ? "," : ""),
+          pad +
+          withSeparator(
+            print(item, indent + 2, 0, stats),
+            index < node.items.length - 1 ? "," : "",
+          ),
       );
       return `[\n${items.join("\n")}\n${close}]`;
     }
     case "object": {
       // Short entries share lines; anything long or nested gets a line of its own.
+      const language = fileLanguage(node.entries);
       const lines: string[] = [];
       let packed = "";
       const flush = () => {
@@ -238,7 +316,8 @@ function print(node: Node, indent: number, prefixLength: number, stats: Stats): 
           continue;
         }
         flush();
-        lines.push(pad + keyText + print(item, indent + 2, keyText.length, stats) + comma);
+        const printed = print(item, indent + 2, keyText.length, stats, language);
+        lines.push(pad + keyText + withSeparator(printed, comma));
       }
       flush();
       return `{\n${lines.join("\n")}\n${close}}`;
@@ -246,8 +325,18 @@ function print(node: Node, indent: number, prefixLength: number, stats: Stats): 
   }
 }
 
+/** Multi-line text shown as `//` lines `startLine` up to `endLine`, to render as a block. */
+export interface JsonTextBlock {
+  readonly startLine: number;
+  readonly endLine: number;
+  /** Highlighter language when the text is a file's contents; null for plain text. */
+  readonly language: string | null;
+  readonly text: string;
+}
+
 export interface JsonDisplay {
   readonly text: string;
+  readonly blocks: ReadonlyArray<JsonTextBlock>;
   /** Most layers of JSON-in-a-string decoded on any path; 0 when none. */
   readonly deepestDecode: number;
   readonly hasTable: boolean;
@@ -255,9 +344,27 @@ export interface JsonDisplay {
 
 /** Formats parsed JSON for display. */
 export function formatJsonValueForDisplay(value: unknown): JsonDisplay {
-  const stats: Stats = { deepest: 0, tables: 0 };
-  const body = print(toNode(value, 0, stats), 0, 0, stats);
-  return { text: body, deepestDecode: stats.deepest, hasTable: stats.tables > 0 };
+  const stats: Stats = { deepest: 0, tables: 0, blocks: [] };
+  const lines = print(toNode(value, 0, stats), 0, 0, stats).split("\n");
+  const blocks: JsonTextBlock[] = [];
+  for (const [index, line] of lines.entries()) {
+    if (!line.includes(BLOCK_MARK)) continue;
+    lines[index] = line.replace(BLOCK_MARK, "");
+    const block = stats.blocks[blocks.length];
+    if (block === undefined) continue;
+    blocks.push({
+      startLine: index + 1,
+      endLine: index + 1 + block.lineCount,
+      language: block.language,
+      text: block.text,
+    });
+  }
+  return {
+    text: lines.join("\n"),
+    blocks,
+    deepestDecode: stats.deepest,
+    hasTable: stats.tables > 0,
+  };
 }
 
 /**
@@ -275,8 +382,22 @@ export function formatJsonTextForDisplay(text: string): JsonDisplay | null {
     .map((line) => tryParse(line.trim()));
   if (documents.length < 2 || documents.some((document) => document === undefined)) return null;
   const formatted = documents.map(formatJsonValueForDisplay);
+  const blocks: JsonTextBlock[] = [];
+  let offset = 0;
+  for (const document of formatted) {
+    for (const block of document.blocks) {
+      blocks.push({
+        ...block,
+        startLine: block.startLine + offset,
+        endLine: block.endLine + offset,
+      });
+    }
+    // Documents are joined by one blank line.
+    offset += document.text.split("\n").length + 1;
+  }
   return {
     text: formatted.map((document) => document.text).join("\n\n"),
+    blocks,
     deepestDecode: Math.max(...formatted.map((document) => document.deepestDecode)),
     hasTable: formatted.some((document) => document.hasTable),
   };

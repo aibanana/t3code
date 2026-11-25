@@ -2,7 +2,17 @@ import type { AssetResource, OrchestrationV2TurnItem } from "@t3tools/contracts"
 import { toolOutputImageBlocks, toolOutputImages } from "@t3tools/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 
-import { formatJsonTextForDisplay, formatJsonValueForDisplay } from "./prettyJson.ts";
+import {
+  formatJsonTextForDisplay,
+  formatJsonValueForDisplay,
+  type JsonTextBlock,
+} from "./prettyJson.ts";
+
+/** Tool text for display, with the lines a client can show as separate text blocks. */
+export interface ToolTextDisplay {
+  readonly text: string;
+  readonly blocks: ReadonlyArray<JsonTextBlock>;
+}
 
 /** `display` reformats JSON for reading; `raw` keeps the tool's own JSON, only indented. */
 export type ToolTextMode = "display" | "raw";
@@ -71,11 +81,15 @@ export function isJsonToolText(text: string): boolean {
   return documents.length > 1 && documents.every((document) => parseJson(document) !== undefined);
 }
 
-function prettyJsonText(text: string, mode: ToolTextMode): string {
+function prettyJsonText(text: string, mode: ToolTextMode): ToolTextDisplay {
   if (mode === "display") {
     const display = formatJsonTextForDisplay(text);
-    if (display !== null) return display.text;
+    if (display !== null) return display;
   }
+  return { text: rawPrettyJsonText(text), blocks: [] };
+}
+
+function rawPrettyJsonText(text: string): string {
   const trimmed = text.trim();
   if (!/^[[{]/.test(trimmed)) return text;
   const whole = parseJson(trimmed);
@@ -99,17 +113,26 @@ function formatJsonValue(value: unknown): string | null {
   return json;
 }
 
-function formatToolValue(
+function formatToolDisplay(
   value: unknown,
-  hasImagePreview = false,
-  mode: ToolTextMode = "display",
-): string | null {
+  hasImagePreview: boolean,
+  mode: ToolTextMode,
+): ToolTextDisplay | null {
   if (value === undefined || value === null) return null;
   if (hasImagePreview && isRecord(value) && value.type === "image") return null;
   const text = textFromBlocks(value, 0, toolOutputImageBlocks(value));
   if (text !== null) return text.trim() ? prettyJsonText(text, mode) : null;
   const json = formatJsonValue(value);
-  return json === null || mode === "raw" ? json : formatJsonValueForDisplay(value).text;
+  if (json === null) return null;
+  return mode === "raw" ? { text: json, blocks: [] } : formatJsonValueForDisplay(value);
+}
+
+function formatToolValue(
+  value: unknown,
+  hasImagePreview = false,
+  mode: ToolTextMode = "display",
+): string | null {
+  return formatToolDisplay(value, hasImagePreview, mode)?.text ?? null;
 }
 
 export function toolCallLines(
@@ -239,6 +262,17 @@ export function turnItemOutputText(
     default:
       return null;
   }
+}
+
+/** Display output with its text blocks; tool calls only, other items have no blocks. */
+export function turnItemOutputDisplay(item: OrchestrationV2TurnItem): ToolTextDisplay | null {
+  if (item.type === "dynamic_tool") {
+    return item.outputOmitted === true
+      ? null
+      : formatToolDisplay(item.output, item.viewedImagePath !== undefined, "display");
+  }
+  const text = turnItemOutputText(item);
+  return text === null ? null : { text, blocks: [] };
 }
 
 export function turnItemOutputImages(

@@ -58,6 +58,7 @@ describe("formatJsonValueForDisplay decoding", () => {
 
     expect(formatJsonValueForDisplay(once)).toEqual({
       text: '{ "result": { "device": "Pad", "count": 3 } }',
+      blocks: [],
       deepestDecode: 1,
       hasTable: false,
     });
@@ -81,20 +82,48 @@ describe("formatJsonValueForDisplay decoding", () => {
     expect(formatJsonValueForDisplay({ deep: value }).deepestDecode).toBe(8);
   });
 
-  it("shows multi-line strings as indented text blocks", () => {
-    const text = show({ error: "Traceback:\n  File x\nKeyError: 'device'", code: 1 });
-    expect(text.split("\n")).toEqual([
+  it("shows multi-line strings as text blocks a client can lift out", () => {
+    const result = formatJsonValueForDisplay({
+      error: "Traceback:\n  File x\nKeyError: 'device'",
+      code: 1,
+    });
+    expect(result.text.split("\n")).toEqual([
       "{",
-      '  "error": /* text',
-      "      Traceback:",
-      "        File x",
-      "      KeyError: 'device'",
-      '    */ "",',
+      '  "error": /* text ↓ */ "",',
+      "    // Traceback:",
+      "    //   File x",
+      "    // KeyError: 'device'",
       '  "code": 1',
       "}",
     ]);
-    // Text that would close the comment is broken up.
-    expect(show({ note: "a */ b\nc" })).toContain("a * / b");
+    expect(result.blocks).toEqual([
+      {
+        startLine: 2,
+        endLine: 5,
+        language: null,
+        text: "Traceback:\n  File x\nKeyError: 'device'",
+      },
+    ]);
+  });
+
+  it("highlights a text field as the file a sibling path names", () => {
+    const read = formatJsonValueForDisplay({
+      filePath: "/repo/docs/proposal.md",
+      content: "# Units\n\nThis proposes */ things",
+    });
+    expect(read.text).toContain('"content": /* markdown ↓ */ ""');
+    expect(read.blocks).toEqual([
+      {
+        startLine: read.text.split("\n").findIndex((line) => line.includes("// # Units")),
+        endLine: read.text.split("\n").length - 1,
+        language: "markdown",
+        text: "# Units\n\nThis proposes */ things",
+      },
+    ]);
+    // Unknown extensions and objects without a path stay plain text.
+    const unknown = { file_path: "notes.xyz", content: "a\nb" };
+    expect(formatJsonValueForDisplay(unknown).blocks[0]?.language).toBeNull();
+    expect(formatJsonValueForDisplay({ content: "a\nb" }).blocks[0]?.language).toBeNull();
   });
 });
 

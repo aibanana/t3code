@@ -5,8 +5,10 @@ import {
   toolCallLines,
   turnItemDetailRevision,
   turnItemNeedsDetailFetch,
+  turnItemOutputDisplay,
   turnItemOutputImages,
   turnItemOutputText,
+  type ToolTextDisplay,
 } from "@t3tools/client-runtime/work-log/item-detail";
 import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
 import { isJavaScriptReplTool } from "@t3tools/shared/toolActivity";
@@ -39,13 +41,7 @@ interface V2ItemInspectorProps {
   readonly source?: TurnItemSource | undefined;
 }
 
-function SyntaxTokens({
-  text,
-  language,
-}: {
-  readonly text: string;
-  readonly language: "json" | "jsonc" | "typescript" | "html";
-}) {
+function SyntaxTokens({ text, language }: { readonly text: string; readonly language: string }) {
   const resolvedTheme = useRenderedAppearance();
   const highlighter = use(getSyntaxHighlighterPromise(language));
   const { tokens } = highlighter.codeToTokens(text, {
@@ -125,7 +121,10 @@ function useFetchedTurnItem(
   return {
     item,
     output: {
-      output: turnItemOutputText(item),
+      ...(() => {
+        const display = turnItemOutputDisplay(item);
+        return { output: display?.text ?? null, outputBlocks: display?.blocks ?? [] };
+      })(),
       rawOutput: turnItemOutputText(item, "raw"),
       images: turnItemOutputImages(item),
       environmentId,
@@ -145,6 +144,8 @@ interface ToolOutputState {
   readonly output: string | null;
   /** The tool's own JSON, for when the formatted view hides something. */
   readonly rawOutput: string | null;
+  /** Multi-line text in the formatted output, shown as blocks of their own. */
+  readonly outputBlocks: ToolTextDisplay["blocks"];
   readonly images: ReturnType<typeof turnItemOutputImages>;
   readonly environmentId: EnvironmentId;
   readonly pending: boolean;
@@ -166,6 +167,61 @@ function ToolOutputImages(props: ToolOutputState) {
   ));
 }
 
+/** A text field lifted out of the JSON: file contents highlighted, other text plain. */
+function ToolTextBlock({ block }: { readonly block: ToolTextDisplay["blocks"][number] }) {
+  return (
+    <div className="my-1 border-s-2 border-border/70 bg-muted/30 py-1 ps-2 text-3xs text-foreground/85">
+      {block.language === null ? (
+        block.text
+      ) : (
+        <RenderErrorBoundary fallback={block.text}>
+          <Suspense fallback={block.text}>
+            <SyntaxTokens text={block.text} language={block.language} />
+          </Suspense>
+        </RenderErrorBoundary>
+      )}
+    </div>
+  );
+}
+
+/** Formatted JSON colored as JSONC, with its text fields' comment lines swapped for blocks. */
+function JsoncWithTextBlocks({
+  text,
+  blocks,
+}: {
+  readonly text: string;
+  readonly blocks: ToolTextDisplay["blocks"];
+}) {
+  const resolvedTheme = useRenderedAppearance();
+  const highlighter = use(getSyntaxHighlighterPromise("jsonc"));
+  const { tokens } = highlighter.codeToTokens(text, {
+    lang: "jsonc",
+    theme: resolveDiffThemeName(resolvedTheme),
+  });
+  const parts: ReactNode[] = [];
+  let afterBlock = true;
+  for (let line = 0; line < tokens.length;) {
+    const block = blocks.find((candidate) => candidate.startLine === line);
+    if (block !== undefined) {
+      parts.push(<ToolTextBlock key={`block:${line}`} block={block} />);
+      line = Math.max(block.endLine, line + 1);
+      afterBlock = true;
+      continue;
+    }
+    parts.push(afterBlock ? "" : "\n");
+    for (const token of tokens[line] ?? []) {
+      parts.push(
+        <span key={`${line}:${token.offset}`} style={{ color: token.color }}>
+          {token.content}
+        </span>,
+      );
+    }
+    afterBlock = false;
+    line += 1;
+  }
+  return parts;
+}
+
 function ToolOutput(props: ToolOutputState) {
   const [showRaw, setShowRaw] = useState(false);
   const canShowRaw = props.rawOutput !== null && props.rawOutput !== props.output;
@@ -177,15 +233,25 @@ function ToolOutput(props: ToolOutputState) {
           {showRaw ? "Show formatted" : "Show raw"}
         </InlineButton>
       ) : null}
-      {/* Formatted JSON carries its annotations as comments, so it colors as JSONC. */}
-      <StructuredValue
-        value={text}
-        highlightJson
-        {...(!showRaw && props.rawOutput !== null && isJsonToolText(props.rawOutput)
-          ? { language: "jsonc" as const }
-          : {})}
-        wrap={!text.includes("/* table · ")}
-      />
+      {!showRaw && props.outputBlocks.length > 0 ? (
+        <pre className={cn("max-h-80 overflow-auto text-muted-foreground", monoClassName)}>
+          <RenderErrorBoundary fallback={text}>
+            <Suspense fallback={text}>
+              <JsoncWithTextBlocks text={text} blocks={props.outputBlocks} />
+            </Suspense>
+          </RenderErrorBoundary>
+        </pre>
+      ) : (
+        /* Formatted JSON carries its annotations as comments, so it colors as JSONC. */
+        <StructuredValue
+          value={text}
+          highlightJson
+          {...(!showRaw && props.rawOutput !== null && isJsonToolText(props.rawOutput)
+            ? { language: "jsonc" as const }
+            : {})}
+          wrap={!text.includes("/* table · ")}
+        />
+      )}
     </div>
   ) : props.pending ? (
     <div className="text-muted-foreground italic">Loading output…</div>
