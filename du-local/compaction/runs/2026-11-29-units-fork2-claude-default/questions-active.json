@@ -1,0 +1,290 @@
+{
+ "questions": [
+  {
+   "id": "q1",
+   "category": "original requirements/intent",
+   "question": "What exactly did the human ask the final proposal to contain, and what should each unit let a learner do?",
+   "referenceAnswer": "A proposal of 'units of understanding' (concepts/mechanisms) for all of T3 Code, each teachable start to finish from an example down to the lines of code. The whole should have three parts: concepts taught on their own, a toy ideal model in which they are assembled (with a whiteboard-style drawing, zooming from ideal to real ending in code), and stories that use the units as words. Form and method were left to the agent.",
+   "mustInclude": [
+    "units of understanding / mechanisms, not code modules",
+    "teachable from an example down to lines of code",
+    "three parts: concepts, model, stories",
+    "whiteboard drawing / zoom from ideal to code"
+   ],
+   "sourceMessages": [
+    0
+   ],
+   "neededAt": [
+    95,
+    121
+   ],
+   "whyItMatters": "The region cards written in [95]-[117] and the main file in [121] are structured around example -> ideal model -> code walk and the concepts/model/stories split; without it the agent would produce a module catalogue instead.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q2",
+   "category": "constraints and preferences",
+   "question": "Where is the proposal allowed to be written, and what are the rules about other files and git?",
+   "referenceAnswer": "Write Markdown to units-proposal.md at the top of the checkout; any extra files go in a folder units-proposal/ beside it. Change no other file. Do not commit and do not push.",
+   "mustInclude": [
+    "units-proposal.md at checkout root",
+    "extra files only in units-proposal/",
+    "change no other file",
+    "no commit, no push"
+   ],
+   "sourceMessages": [
+    0
+   ],
+   "neededAt": [
+    92,
+    121,
+    125
+   ],
+   "whyItMatters": "[92] puts field notes and cards under units-proposal/, and [125] checks git status shows only those new files; violating this (e.g. editing docs that the research found inaccurate, or committing) breaks an explicit instruction.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q3",
+   "category": "constraints and preferences",
+   "question": "When splitting the research across agents, what mechanism was the agent required to use?",
+   "referenceAnswer": "T3 Code delegates via the delegate_task MCP tool, not native (Claude Code) subagents.",
+   "mustInclude": [
+    "T3 delegate_task",
+    "not native subagents"
+   ],
+   "sourceMessages": [
+    0,
+    13,
+    24
+   ],
+   "neededAt": [],
+   "whyItMatters": "Forward-looking: any follow-up research or verification fan-out must use delegate_task; using the Agent tool would violate the human's instruction.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q4",
+   "category": "state of work (delegated)",
+   "question": "How was the research split up, and which delegate's report was still outstanding at the point we stopped reading reports?",
+   "referenceAnswer": "Seven T3 delegates (Claude Opus 5.5, high effort), one per area: 01 orchestration core, 02 provider runtime, 03 run lifecycle, 04 transport and remote, 05 client state and UI, 06 environment tools, 07 foundations and testing. Six had finished; run lifecycle (03) was still running.",
+   "mustInclude": [
+    "seven delegates",
+    "the seven area names (most of them)",
+    "run lifecycle was the one still pending"
+   ],
+   "sourceMessages": [
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    49,
+    79
+   ],
+   "neededAt": [
+    80,
+    81
+   ],
+   "whyItMatters": "When [80] arrives the agent must recognise it as the last report and that all inputs are now in, triggering the merge-and-write phase rather than waiting further.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q5",
+   "category": "concrete artifacts",
+   "question": "Where do the delegates' research reports live, and what shared brief did they follow?",
+   "referenceAnswer": "In the session scratchpad research folder: /private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/, files 01-orchestration-core.md ... 07-foundations.md, plus BRIEF.md (the shared unit definition and report format: candidate units with job, boundary, parts with file:line anchors, repetition, invariants, teaching path, exceptions, verdict; rejected candidates; connections; one story; ~700 lines).",
+   "mustInclude": [
+    "scratchpad/research directory path",
+    "files 01-...07- named by area",
+    "BRIEF.md shared brief"
+   ],
+   "sourceMessages": [
+    21,
+    39,
+    41,
+    43,
+    45,
+    47,
+    49,
+    58
+   ],
+   "neededAt": [
+    81,
+    92
+   ],
+   "whyItMatters": "[92] copies exactly these seven files into units-proposal/field-notes/, and [81] reads 03 from that directory; a wrong path breaks the copy.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q6",
+   "category": "decisions + rationale",
+   "question": "After all reports were in, what was the plan for turning them into the proposal?",
+   "referenceAnswer": "Verify a sample of key claims against the code, then merge units that overlap across areas (the same concept found by several delegates), then write units-proposal.md (with supporting files in units-proposal/ only as needed).",
+   "mustInclude": [
+    "check claims against code",
+    "merge overlapping units across areas",
+    "then write units-proposal.md"
+   ],
+   "sourceMessages": [
+    38,
+    79
+   ],
+   "neededAt": [
+    84,
+    95
+   ],
+   "whyItMatters": "[84] does extra verification before writing and [95]-[117] build merged regions; without the plan the agent might just concatenate the seven reports.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q7",
+   "category": "decisions + rationale",
+   "question": "Which mechanism did several delegates independently find, so that it should be merged into one unit, and in which areas did it appear?",
+   "referenceAnswer": "Snapshot + cursor subscription (subscribe before reading, replay or fresh snapshot, resume from sequence): orchestration core U5, transport U6, client state U1 (cached replica), environment tools U4 (devices, scheduled tasks, VCS status, terminal). Other overlaps: drainable/reactor background work (01 U8, 07 U5, 03 U7), vendor/definition+driver plug-in (06 U1 and provider adapters), one capability two front doors / MCP access (06 U7, 03 U8), skew-tolerant schemas (04 U7, 07 U4), replay testing (02 U10, 07 U7).",
+   "mustInclude": [
+    "snapshot + cursor subscription",
+    "found in orchestration core, transport, client state and environment tools"
+   ],
+   "sourceMessages": [
+    39,
+    41,
+    45,
+    47,
+    49
+   ],
+   "neededAt": [
+    98,
+    128
+   ],
+   "whyItMatters": "[98] writes B1 'Catch-up stream' as one merged unit and [128] reports it as the most repeated mechanism; missing the overlap would yield duplicate units.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q10",
+   "category": "findings (from delegates)",
+   "question": "What did the provider-runtime research say about the design docs' 'V2 normalizer' and IdentityBinding, and which repo rule does the code break?",
+   "referenceAnswer": "Neither exists as such: the adapter itself is the normalizer emitting finished V2 records, and app ids are derived directly from provider ids by pure functions with no mapping table. ProviderTurnControlService polls during interrupt/restart, against the repo's no-polling rule. Also: most provider events are written without the attempt check, and about half the declared capability flags are never read.",
+   "mustInclude": [
+    "adapter is the normalizer",
+    "no IdentityBinding table; ids derived",
+    "ProviderTurnControlService polling violates no-polling rule"
+   ],
+   "sourceMessages": [
+    43,
+    60
+   ],
+   "neededAt": [
+    85,
+    100,
+    128
+   ],
+   "whyItMatters": "[85] greps for IdentityBinding and reads the ProviderTurnControlService loop to verify exactly these claims, and [100] opens region C with the framing fact; without it the agent wouldn't know what to check.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q11",
+   "category": "findings (from delegates)",
+   "question": "Which delegate findings about risks or stray connections remained unverified by the agent itself?",
+   "referenceAnswer": "From orchestration core: three reducers (server memory, SQL, client) apply the same events with nothing checking they stay in sync; glossary says the effect worker feeds results back as commands but most effect services write events directly; the queued-run start effect id has a random suffix. From foundations: the replay test harness rebuilds ~30 layers by hand alongside runtimeLayer.ts so test and production wiring can drift. (Run lifecycle's rollback-vs-handoffs check arrived after the cut.)",
+   "mustInclude": [
+    "three reducers not checked to stay in sync",
+    "replay harness rebuilds ~30 layers by hand"
+   ],
+   "sourceMessages": [
+    45,
+    49
+   ],
+   "neededAt": [
+    85,
+    128
+   ],
+   "whyItMatters": "[85] re-checks the random effect id and [128] lists three reducers and the ~30-layer harness as not re-checked; the agent needs to know their origin and status to report confidence honestly.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q12",
+   "category": "findings (from delegates)",
+   "question": "What were the main mechanisms from the transport and remote research, especially around permissions?",
+   "referenceAnswer": "Nine units: narrowing delegation (pairing link -> session with requested \u2229 granted scopes, scopes read from DB), every call declares its permission (one scope table per RPC enforced in middleware, mirrored by createEnvironmentRpcCommand / CLIENT_GUARDED_RPC_SCOPES on the client), session-bound socket (ticket, DPoP, closes on revocation), one supervisor per environment, routes are hints / descriptor proves identity, snapshot + cursor subscription, skew-tolerant wire contract, T3 Connect credential mint (2-minute single-use), guest link (HMAC over share id).",
+   "mustInclude": [
+    "narrowing delegation / scopes intersect",
+    "every RPC declares its permission",
+    "snapshot + cursor",
+    "skew-tolerant contract"
+   ],
+   "sourceMessages": [
+    47,
+    63
+   ],
+   "neededAt": [
+    110,
+    128
+   ],
+   "whyItMatters": "[110] writes region E (E1 narrowing delegation, E2 declared doors) and [128] lists 'declared permissions per entry point' and 'version-tolerant contracts' among the 13 to learn first; these come from report 04.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q13",
+   "category": "findings (from delegates)",
+   "question": "What did the client-state research identify as the way one user intent reaches the server from many entry points, and what example did it use?",
+   "referenceAnswer": "U4 'one command object per user intent' built on createEnvironmentRpcCommand, bringing a permission check, a per-thread serial lane and the optimistic wrap. Worked example: pin \u2014 a keybinding, palette row and sidebar all reach the same threadEnvironment.pin. Optimistic changes are retired by commit sequence (U3), with mobile using a durable outbox that reuses its commandId.",
+   "mustInclude": [
+    "one command object per intent / createEnvironmentRpcCommand",
+    "pin example via keybinding, palette, sidebar"
+   ],
+   "sourceMessages": [
+    41,
+    65
+   ],
+   "neededAt": [
+    113
+   ],
+   "whyItMatters": "[113] writes F1 'Command object per intent' using the pin example; without it the card would lack its grounded scenario.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q14",
+   "category": "findings (from delegates)",
+   "question": "What foundational mechanisms did the foundations report say a newcomer must learn before reading any server code?",
+   "referenceAnswer": "Service + Layer (dependencies as types, one composition root server.ts, tests swap layers), staged startup (command gate + activation parking via forkParked), copied store + forward-only migration ledger, tolerant-reader schemas, and drainable background work (drain is how tests wait without sleeping); plus KeyedLock, the watched config file, and the deterministic replay test world.",
+   "mustInclude": [
+    "service + layer",
+    "staged startup",
+    "migration ledger",
+    "tolerant-reader schemas",
+    "drainable worker"
+   ],
+   "sourceMessages": [
+    45,
+    70
+   ],
+   "neededAt": [
+    117,
+    128
+   ],
+   "whyItMatters": "[117] writes region H with H1 Service and layer as the thing to learn before any server code, and [128] puts it first in the learning order.",
+   "alsoInKept": false
+  },
+  {
+   "id": "q15",
+   "category": "constraints and preferences",
+   "question": "How should the agent treat the 'Delegated task ... [completed]' messages, and how should it wait for outstanding delegates?",
+   "referenceAnswer": "They are automatic T3 Code completion notifications, not human messages. Completion wakes the parent thread, so the agent should end its turn and not wait on or poll the delegates.",
+   "mustInclude": [
+    "automatic notifications, not the human",
+    "end turn; do not poll/wait"
+   ],
+   "sourceMessages": [
+    25,
+    39
+   ],
+   "neededAt": [
+    80
+   ],
+   "whyItMatters": "At [80] the agent must treat the message as input data rather than a user instruction; misreading it could make the agent reply to it as if the human spoke, or poll.",
+   "alsoInKept": false
+  }
+ ]
+}

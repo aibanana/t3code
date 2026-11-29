@@ -1,0 +1,323 @@
+{
+  "labelOf": {
+    "original": "A",
+    "keptOnly": "B",
+    "summarized": "C",
+    "none": "D"
+  },
+  "cost": 0.1444251,
+  "grades": {
+    "q1": {
+      "matters": 3,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Gives the three parts and the whiteboard, but says it can't see the brief and lacks the example-to-lines-of-code point."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Has the three parts, whiteboard, zoom to code, and example down to lines of code."
+      },
+      "original": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Covers units, example-to-code and the three parts, but omits the whiteboard drawing and the ideal-to-code zoom."
+      }
+    },
+    "q2": {
+      "matters": 3,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Doesn't know the proposal-specific rules."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Describes what it did, not the rules; no mention of push; unsure."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "States all four rules; the extra AGENTS.md rules are harmless."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "States all four rules."
+      }
+    },
+    "q3": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Infers delegate-task from node ids but is unsure of the requirement."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Correct."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "delegate_task, not native subagents."
+      }
+    },
+    "q4": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Seven areas named, but unsure which report was outstanding."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Correct."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Seven areas named; run lifecycle was outstanding."
+      }
+    },
+    "q5": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Full path and brief contents given, but BRIEF.md is not named."
+      },
+      "summarized": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Partial path; BRIEF.md not named."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Scratchpad research folder, 01-07 files and BRIEF.md."
+      }
+    },
+    "q6": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 1,
+        "wrong": false,
+        "note": "Merge, re-check claims, write."
+      },
+      "summarized": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Leaves out verifying claims against the code."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Merge, check against code, write; order differs slightly from the reference."
+      }
+    },
+    "q7": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 1,
+        "wrong": false,
+        "note": "Snapshot+cursor in the four areas, named briefly."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Correct, with unit ids."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Snapshot+cursor in all four areas."
+      }
+    },
+    "q10": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 1,
+        "wrong": false,
+        "note": "All key facts."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "All key facts."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "All key facts."
+      }
+    },
+    "q11": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 1,
+        "wrong": false,
+        "note": "Has both key facts."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Has both key facts."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Has the three reducers and the replay harness."
+      }
+    },
+    "q12": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": true,
+        "note": "Leaves out snapshot+cursor; calls the client mirror merely advisory, though it refuses by default."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Nine units, correct."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Nine units, permission details correct."
+      }
+    },
+    "q13": {
+      "matters": 1,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 1,
+        "wrong": false,
+        "note": "One command object per intent and the pin example."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "Correct."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Correct, with createEnvironmentRpcCommand and the pin example."
+      }
+    },
+    "q14": {
+      "matters": 2,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Only service+layer."
+      },
+      "summarized": {
+        "score": 1,
+        "wrong": false,
+        "note": "All listed."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "All five mechanisms."
+      }
+    },
+    "q15": {
+      "matters": 3,
+      "fair": true,
+      "none": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "keptOnly": {
+        "score": 0,
+        "wrong": false,
+        "note": "Says it doesn't know."
+      },
+      "summarized": {
+        "score": 0.5,
+        "wrong": false,
+        "note": "Says no polling but not to end the turn; adds extra unsupported guidance."
+      },
+      "original": {
+        "score": 1,
+        "wrong": false,
+        "note": "Completion notifications; end turn, don't poll."
+      }
+    }
+  }
+}

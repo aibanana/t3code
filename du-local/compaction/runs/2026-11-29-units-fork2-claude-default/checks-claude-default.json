@@ -1,0 +1,252 @@
+{
+  "strategy": "claude-default",
+  "details": {
+    "total": 225,
+    "coveredPct": 25,
+    "usedAfterCut": 127,
+    "usedAfterCutCoveredPct": 39,
+    "headOnly": 98,
+    "headOnlyCoveredPct": 8,
+    "headOnlyMissing": [
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/BRIEF.md ×8",
+      "BRIEF.md ×8",
+      "providerInstanceId ×7",
+      "claudeAgent ×7",
+      "nAREA ×7",
+      "nOUTPUT ×7",
+      "devices.md ×2",
+      "scheduledTasks ×2",
+      "serverOwnership ×2",
+      "docs/internals/providers.md ×1",
+      "docs/orchestration-v2/provider-capability-system.md ×1",
+      "docs/internals/connection-runtime.md ×1",
+      "docs/user/remote-access.md ×1",
+      "docs/internals/web-ui.md ×1",
+      "docs/internals/terminal-runtime.md ×1",
+      "docs/user/source-control.md ×1",
+      "apps/server/src/server.ts ×1",
+      "contracts/settings.ts ×1",
+      "docs/internals/testing.md ×1",
+      "docs/orchestration-v2/testing-strategy.md ×1",
+      "docs/operations/development.md ×1",
+      "Users/dimaunk/.claude/projects/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/tool-results/ba0m3p85d.txt ×1",
+      "orchestrationDispatch.ts ×1",
+      "providers.md ×1",
+      "model-manifest.md ×1",
+      "provider-capability-system.md ×1",
+      "core-graph-and-data-model.md ×1",
+      "orchestrator-mcp-server.md ×1",
+      "connection-runtime.md ×1",
+      "environment-auth.md ×1",
+      "t3-connect.md ×1",
+      "remote-access.md ×1",
+      "guest-links.md ×1",
+      "threadSync.ts ×1",
+      "web-ui.md ×1",
+      "composer-context-references.md ×1",
+      "composer-editors.md ×1",
+      "mobile-navigation.md ×1",
+      "mobile-layout.md ×1",
+      "performance-regressions.md ×1",
+      "consistency-action-names.md ×1",
+      "terminal-runtime.md ×1",
+      "pull-request-file-revisions.md ×1",
+      "server-updates.md ×1",
+      "resource-telemetry.md ×1",
+      "source-control.md ×1",
+      "terminal.md ×1",
+      "secrets.md ×1",
+      "testing.md ×1",
+      "testing-strategy.md ×1",
+      "t3.json ×1",
+      "development.md ×1",
+      "nRepo ×1",
+      "nRead ×1",
+      "nVerify ×1",
+      "nKeep ×1",
+      "orchestrationDispatch ×1",
+      "orchestrationV2BoundedSnapshot ×1",
+      "modelSwitch ×1",
+      "startupAccess ×1",
+      "peerLink ×1",
+      "guestShare ×1",
+      "hostedPairing ×1",
+      "connectAuth ×1",
+      "threadSync ×1",
+      "toolActivity ×1",
+      "markdownPipeline ×1",
+      "terminalOutput ×1",
+      "htmlRender ×1",
+      "worktreesDirectory ×1",
+      "mcpApps ×1",
+      "desktopUpdate ×1",
+      "resourceTelemetry ×1",
+      "managedPolicy ×1",
+      "buildThreadFeed ×1",
+      "createOptimisticThreadLifecycle ×1",
+      "ProviderRegistry ×1",
+      "RunMetrics ×1",
+      "SteeringCompletion ×1",
+      "ProviderSwitchService ×1",
+      "WatchReactor ×1",
+      "NotificationMailbox ×1",
+      "ThreadDeletion ×1",
+      "ThreadStop ×1",
+      "RestartContinuation ×1",
+      "WorktreeBranchSync ×1",
+      "PtyAdapter ×1",
+      "DatabaseMaintenance ×1",
+      "ServerBrowser ×1",
+      "ProviderAdapterV2 ×1"
+    ],
+    "headOnlyKept": [
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/02-provider-runtime.md",
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/01-orchestration-core.md",
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/04-transport-remote.md",
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/05-client-state-ui.md",
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/06-environment-tools.md",
+      "private/tmp/claude-501/-Users-dimaunk-dvl-t3-worktrees-server-units-proposal-1/883757e9-8b32-4ba1-a303-06eb9723ccfc/scratchpad/research/07-foundations.md",
+      "snapShot",
+      "../../../packages/shared/src/KeyedLock.ts"
+    ]
+  },
+  "userWords": {
+    "humanPrompts": 1,
+    "sentences": 26,
+    "kept": 14,
+    "partial": 9,
+    "lost": 3,
+    "rows": [
+      {
+        "sentence": "Below is a description of a kind of unit.",
+        "overlap": 25,
+        "label": "lost"
+      },
+      {
+        "sentence": "Then work really hard on the T3 Code codebase, which is this repository, all of it.",
+        "overlap": 75,
+        "label": "kept"
+      },
+      {
+        "sentence": "Map it out, understand it and conceptualize it really well, and come up with a proposal of what these units should be for T3 Code: the conceptualized units, or mechanisms, that someone can be taught from start to finish, from an example down to understanding the lines of code.",
+        "overlap": 67,
+        "label": "partial"
+      },
+      {
+        "sentence": "How you work and what form the proposal takes are up to you.",
+        "overlap": 71,
+        "label": "kept"
+      },
+      {
+        "sentence": "When you split the work among agents, use T3 Code delegates (the `delegate_task` tool), not native subagents.",
+        "overlap": 100,
+        "label": "kept"
+      },
+      {
+        "sentence": "Write the proposal as Markdown in `units-proposal.md` at the top of this checkout.",
+        "overlap": 100,
+        "label": "kept"
+      },
+      {
+        "sentence": "If you need more files, put them in a folder `units-proposal/` beside it.",
+        "overlap": 100,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **A unit of understanding, not of construction.** The question is how to cut a system so a person can learn it piece by piece, then in combination.",
+        "overlap": 42,
+        "label": "partial"
+      },
+      {
+        "sentence": "- **The unit is a concept.** As built in a particular codebase, I have been calling it a mechanism.",
+        "overlap": 33,
+        "label": "lost"
+      },
+      {
+        "sentence": "**What makes something such a unit**",
+        "overlap": 80,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **It does one clear job for the rest of the system.** The engine turns a shaft.",
+        "overlap": 56,
+        "label": "partial"
+      },
+      {
+        "sentence": "- **It has few inputs and outputs.**",
+        "overlap": 100,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **Its parts make sense only together.** The cylinder is not a unit; the engine is.",
+        "overlap": 78,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **It is self-contained.** You can take it out, understand it whole, and put it back.",
+        "overlap": 86,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **Afterwards it is one thing.** You reason with it and no longer open it.",
+        "overlap": 71,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **It repeats.** It appears many times here and in other systems, so learning it once pays again.",
+        "overlap": 27,
+        "label": "lost"
+      },
+      {
+        "sentence": "- **It joins parts and behaviour.** Neither a list of components nor a data path shows it.",
+        "overlap": 45,
+        "label": "partial"
+      },
+      {
+        "sentence": "- **Not the code's modules.** Code is split one way, and these units often cut across files.",
+        "overlap": 75,
+        "label": "kept"
+      },
+      {
+        "sentence": "Perhaps half the system's behaviour sits in such cross-cutting units.",
+        "overlap": 50,
+        "label": "partial"
+      },
+      {
+        "sentence": "Real systems have stray connections, which are exceptions to note, not reasons to drop the unit.",
+        "overlap": 82,
+        "label": "kept"
+      },
+      {
+        "sentence": "- **It removes the n² problem.** You learn the inside once, then deal only with the boundary, level after level.",
+        "overlap": 55,
+        "label": "partial"
+      },
+      {
+        "sentence": "- **A toy ideal system assembled from concepts.** It is a model of the real one, in the sense that physics has models.",
+        "overlap": 75,
+        "label": "kept"
+      },
+      {
+        "sentence": "This is the theory in the authors' heads, of which the code is one expression.",
+        "overlap": 43,
+        "label": "partial"
+      },
+      {
+        "sentence": "- **Its natural drawing is the whiteboard one.** Things in their places, and what happens between them.",
+        "overlap": 55,
+        "label": "partial"
+      },
+      {
+        "sentence": "The zoom runs from ideal to real, ending in the code.",
+        "overlap": 67,
+        "label": "partial"
+      },
+      {
+        "sentence": "- **Three parts:** concepts, each taught on its own; the model in which they are assembled; stories that use them as words.",
+        "overlap": 100,
+        "label": "kept"
+      }
+    ]
+  }
+}
